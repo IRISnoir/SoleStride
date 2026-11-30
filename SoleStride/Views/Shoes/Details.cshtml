@@ -6,7 +6,13 @@
         ? Model.Price * (decimal)(1 - Model.SalePercentage.Value / 100)
         : Model.Price;
     var userRole = Context.Session.GetString("Role");
+    var currentHostUrl = $"{Context.Request.Scheme}://{Context.Request.Host}";
 }
+
+<meta property="og:title" content="@Model.ShoesName" />
+<meta property="og:description" content="@Model.Description - @Model.Price" />
+<meta property="og:url" content="@currentHostUrl/Shoes/Details/@Model.ProductId" />
+<meta property="og:image" content="@currentHostUrl@Model.ImageUrl" />
 
 <div class="container-fluid px-0">
     <!-- Breadcrumb -->
@@ -24,7 +30,7 @@
             <div class="detail-gallery-box">
                 @if (!string.IsNullOrEmpty(Model.ImageUrl))
                 {
-                    <img src="@Model.ImageUrl" alt="@Model.ShoesName" id="mainShoeImage" />
+                    <img src="@Model.ImageUrl" alt="@Model.ShoesName - @Model.Price" id="mainShoeImage" />
                 }
                 else
                 {
