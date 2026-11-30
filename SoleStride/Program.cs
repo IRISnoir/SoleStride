@@ -1,10 +1,27 @@
 using Microsoft.EntityFrameworkCore;
 
-var contentRoot = Directory.Exists(Path.Combine(Directory.GetCurrentDirectory(), "Views"))
-    ? Directory.GetCurrentDirectory()
-    : (Directory.Exists(Path.Combine(Directory.GetCurrentDirectory(), "SoleStride", "Views"))
-        ? Path.Combine(Directory.GetCurrentDirectory(), "SoleStride")
-        : AppContext.BaseDirectory);
+string FindContentRoot()
+{
+    var candidates = new[]
+    {
+        Directory.GetCurrentDirectory(),
+        Path.Combine(Directory.GetCurrentDirectory(), "SoleStride"),
+        Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..")),
+        Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "SoleStride")),
+        AppContext.BaseDirectory
+    };
+
+    foreach (var path in candidates)
+    {
+        if (Directory.Exists(Path.Combine(path, "Views")))
+        {
+            return path;
+        }
+    }
+    return Directory.GetCurrentDirectory();
+}
+
+var contentRoot = FindContentRoot();
 
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {

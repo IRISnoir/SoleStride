@@ -9,6 +9,13 @@
     var currentHostUrl = $"{Context.Request.Scheme}://{Context.Request.Host}";
 }
 
+@section MetaTags {
+    <meta property="og:title" content="@Model.ShoesName" />
+    <meta property="og:description" content="@Model.Description - @Model.Price" />
+    <meta property="og:url" content="@currentHostUrl/Shoes/Details/@Model.ProductId" />
+    <meta property="og:image" content="@currentHostUrl@Model.ImageUrl" />
+    <meta name="description" content="@Model.Description - @Model.Price" />
+}
 <meta property="og:title" content="@Model.ShoesName" />
 <meta property="og:description" content="@Model.Description - @Model.Price" />
 <meta property="og:url" content="@currentHostUrl/Shoes/Details/@Model.ProductId" />
@@ -186,6 +193,71 @@
                         }
                     </div>
                 }
+
+                <!-- Social Share & SEO Open Graph Bar -->
+                <div class="product-share-bar mt-4">
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="share-label-badge">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M13.5 1a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M11 2.5a2.5 2.5 0 1 1 .603 1.628l-6.718 3.12a2.5 2.5 0 0 1 0 1.504l6.718 3.12a2.5 2.5 0 1 1-.488.876l-6.718-3.12a2.5 2.5 0 1 1 0-3.256l6.718-3.12A2.5 2.5 0 0 1 11 2.5m-8.5 4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m11 5.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3"/>
+                                </svg>
+                                Chia sẻ sản phẩm
+                            </span>
+                        </div>
+                        <button type="button" class="btn-toggle-seo-card" id="btnToggleSeoCard">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
+                                <path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8M1.173 8a13 13 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5s3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5s-3.879-1.168-5.168-2.457A13 13 0 0 1 1.172 8z"/>
+                                <path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0"/>
+                            </svg>
+                            <span id="seoCardToggleText">Xem trước hiển thị SEO</span>
+                        </button>
+                    </div>
+
+                    <div class="share-buttons-row">
+                        <button type="button" class="share-btn-pill share-fb" id="btnShareFb" data-url="@currentHostUrl/Shoes/Details/@Model.ProductId">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                                <path d="M16 8.049c0-4.446-3.582-8.05-8-8.05C3.58 0-.002 3.603-.002 8.05c0 4.017 2.926 7.347 6.75 7.951v-5.625h-2.03V8.05H6.75V6.275c0-2.017 1.195-3.131 3.022-3.131.876 0 1.791.157 1.791.157v1.98h-1.009c-.993 0-1.303.621-1.303 1.258v1.51h2.218l-.354 2.326H9.25V16c3.824-.604 6.75-3.934 6.75-7.951"/>
+                            </svg>
+                            <span>Facebook</span>
+                        </button>
+
+                        <button type="button" class="share-btn-pill share-copy" id="btnCopyShareLink" data-url="@currentHostUrl/Shoes/Details/@Model.ProductId">
+                            <svg id="copyBtnIcon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                                <path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1z"/>
+                                <path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0z"/>
+                            </svg>
+                            <span id="copyBtnText">Sao chép liên kết</span>
+                        </button>
+                    </div>
+
+                    <!-- Collapsible SEO / Social Preview Card -->
+                    <div class="seo-preview-wrapper" id="seoPreviewWrapper" style="display:none;">
+                        <div class="seo-preview-box">
+                            <div class="seo-preview-header-label">
+                                <span class="badge bg-light text-dark border">OPEN GRAPH PREVIEW</span>
+                                <span class="text-muted small">Mô phỏng bài viết khi chia sẻ</span>
+                            </div>
+                            <div class="seo-preview-card">
+                                <div class="seo-preview-media">
+                                    @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                                    {
+                                        <img src="@Model.ImageUrl" alt="@Model.ShoesName - @Model.Price" />
+                                    }
+                                    else
+                                    {
+                                        <div class="seo-no-img">SoleStride</div>
+                                    }
+                                </div>
+                                <div class="seo-preview-body">
+                                    <span class="seo-preview-host">@Context.Request.Host.ToString().ToUpper()</span>
+                                    <h6 class="seo-preview-title">@Model.ShoesName</h6>
+                                    <p class="seo-preview-desc">@(string.IsNullOrWhiteSpace(Model.Description) ? "Khám phá mẫu giày chính hãng cao cấp tại SoleStride." : Model.Description) - $@Model.Price.ToString("F2")</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
                 <!-- Trust Badges Strip -->
                 <div class="trust-badges-strip">
@@ -902,6 +974,62 @@
 
             if (sortSelect) {
                 sortSelect.addEventListener('change', applyFilterAndSort);
+            }
+        });
+
+        // ==========================================
+        // SEO & SOCIAL SHARE HANDLERS (Safe Data Attributes)
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', function () {
+            var btnFb = document.getElementById('btnShareFb');
+            if (btnFb) {
+                btnFb.addEventListener('click', function () {
+                    var url = this.getAttribute('data-url');
+                    var shareUrl = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url);
+                    window.open(shareUrl, 'fb-share-popup', 'width=626,height=436,top=100,left=100');
+                });
+            }
+
+            var btnCopy = document.getElementById('btnCopyShareLink');
+            if (btnCopy) {
+                btnCopy.addEventListener('click', function () {
+                    var url = this.getAttribute('data-url');
+                    var copyText = document.getElementById('copyBtnText');
+                    var copyIcon = document.getElementById('copyBtnIcon');
+                    
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(url).then(function () {
+                            btnCopy.classList.add('btn-copied');
+                            if (copyText) copyText.textContent = 'Đã sao chép!';
+                            if (copyIcon) copyIcon.innerHTML = '<path d="M12.736 3.97a.75.75 0 0 1 1.048 1.072l-7 7.5a.75.75 0 0 1-1.077.024l-3.5-3.5a.75.75 0 0 1 1.048-1.072l2.96 2.96 6.471-6.984z"/>';
+                            
+                            setTimeout(function () {
+                                btnCopy.classList.remove('btn-copied');
+                                if (copyText) copyText.textContent = 'Sao chép liên kết';
+                                if (copyIcon) copyIcon.innerHTML = '<path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1z"/><path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0z"/>';
+                            }, 2000);
+                        }).catch(function () {
+                            window.prompt('Sao chép liên kết:', url);
+                        });
+                    } else {
+                        window.prompt('Sao chép liên kết:', url);
+                    }
+                });
+            }
+
+            var btnToggle = document.getElementById('btnToggleSeoCard');
+            var wrapper = document.getElementById('seoPreviewWrapper');
+            var toggleText = document.getElementById('seoCardToggleText');
+            if (btnToggle && wrapper) {
+                btnToggle.addEventListener('click', function () {
+                    if (wrapper.style.display === 'none' || wrapper.style.display === '') {
+                        wrapper.style.display = 'block';
+                        if (toggleText) toggleText.textContent = 'Ẩn xem trước';
+                    } else {
+                        wrapper.style.display = 'none';
+                        if (toggleText) toggleText.textContent = 'Xem trước hiển thị SEO';
+                    }
+                });
             }
         });
     </script>
