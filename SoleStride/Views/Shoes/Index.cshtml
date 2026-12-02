@@ -191,12 +191,12 @@ else
                         <div class="price-section">
                             @if (item.SalePercentage.HasValue && item.SalePercentage > 0)
                             {
-                                <span class="price-sale">$@salePrice.ToString("0") VND</span>
-                                <span class="price-original">$@item.Price.ToString("0") VND</span>
+                                <span class="price-sale">@salePrice.ToString("0") VND</span>
+                                <span class="price-original">@item.Price.ToString("0") VND</span>
                             }
                             else
                             {
-                                <span class="price-regular">$@item.Price.ToString("0") VND</span>
+                                <span class="price-regular">@item.Price.ToString("0") VND</span>
                             }
                         </div>
 
