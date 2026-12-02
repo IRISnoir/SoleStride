@@ -25,7 +25,7 @@ namespace SoleStride.Models
         public InventoryStatus Status { get; set; }
 
         [Required]
-        public DateTime EntryDate { get; set; } = DateTime.Now;
+        public DateTime EntryDate { get; set; } = DateTime.UtcNow;
 
         public DateTime? PurchaseDate { get; set; }
         public DateTime? ReservedUntil { get; set; }

@@ -17,7 +17,7 @@ namespace SoleStride.Services
         public async Task CleanupExpiredReservationsAsync(
             CancellationToken cancellationToken = default)
         {
-            var now = DateTime.Now;
+            var now = DateTime.UtcNow;
 
             await using var transaction =
                 await _context.Database.BeginTransactionAsync(

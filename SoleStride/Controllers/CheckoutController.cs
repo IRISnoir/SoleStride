@@ -435,7 +435,7 @@ public class CheckoutController : Controller
             var order = new Order
             {
                 Username = username,
-                OrderDate = DateTime.Now,
+                OrderDate = DateTime.UtcNow,
                 TotalAmount = totalAmount,
                 Status = "Pending",
                 PaymentMethod = paymentMethod,
@@ -453,7 +453,7 @@ public class CheckoutController : Controller
             await _context.SaveChangesAsync();
 
             // Thời điểm hết hạn giữ hàng: 10 phút.
-            DateTime reservedUntil = DateTime.Now.AddMinutes(1);
+            DateTime reservedUntil = DateTime.UtcNow.AddMinutes(1);
 
             // Tạo chi tiết đơn và liên kết từng đôi giày vật lý.
             foreach (var item in cart)
@@ -508,7 +508,7 @@ public class CheckoutController : Controller
                         stock.Status =
                             ShoeStock.InventoryStatus.Sold;
 
-                        stock.PurchaseDate = DateTime.Now;
+                        stock.PurchaseDate = DateTime.UtcNow;
                         stock.ReservedUntil = null;
                     }
 
@@ -693,14 +693,14 @@ public class CheckoutController : Controller
                         os.ShoeStock.Status ==
                             ShoeStock.InventoryStatus.Reserved &&
                         os.ShoeStock.ReservedUntil != null &&
-                        os.ShoeStock.ReservedUntil > DateTime.Now);
+                        os.ShoeStock.ReservedUntil > DateTime.UtcNow);
 
                 if (!reservationValid)
                 {
                     // VNPay đã thu tiền nhưng đơn không còn giữ đủ hàng.
                     currentOrder.PaymentStatus = "RefundRequired";
                     currentOrder.PaymentTransactionNo = transactionNo;
-                    currentOrder.PaymentDate = DateTime.Now;
+                    currentOrder.PaymentDate = DateTime.UtcNow;
 
                     foreach (var orderStock in orderStocks)
                     {
@@ -727,14 +727,14 @@ public class CheckoutController : Controller
                 // Đơn còn đủ hàng và thời hạn giữ hàng hợp lệ.
                 currentOrder.PaymentStatus = "Paid";
                 currentOrder.PaymentTransactionNo = transactionNo;
-                currentOrder.PaymentDate = DateTime.Now;
+                currentOrder.PaymentDate = DateTime.UtcNow;
 
                 foreach (var orderStock in orderStocks)
                 {
                     var stock = orderStock.ShoeStock!;
 
                     stock.Status = ShoeStock.InventoryStatus.Sold;
-                    stock.PurchaseDate = DateTime.Now;
+                    stock.PurchaseDate = DateTime.UtcNow;
                     stock.ReservedUntil = null;
                 }
 

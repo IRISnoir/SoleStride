@@ -14,7 +14,7 @@ namespace SoleStride.Models
         public string Username { get; set; }
 
         [Required]
-        public DateTime OrderDate { get; set; } = DateTime.Now;
+        public DateTime OrderDate { get; set; } = DateTime.UtcNow;
 
         [Required]
         [Range(typeof(decimal), "0", "999999999999999",
