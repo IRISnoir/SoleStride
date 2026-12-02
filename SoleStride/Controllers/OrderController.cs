@@ -39,19 +39,74 @@ public class OrderController : Controller
         return View(orders);
     }
 
+
     [HttpGet]
     public async Task<IActionResult> Details(int? id)
     {
-        if (id == null) return NotFound();
+        if (id == null)
+            return NotFound();
 
         var username = HttpContext.Session.GetString("Username");
-        if (username == null) return RedirectToAction("Login", "Account", new { returnUrl = Request.Path + Request.QueryString });
 
-        var order = await _context.Orders.Include(o => o.OrderDetails).ThenInclude(d => d.Product).FirstOrDefaultAsync(o => o.OrderId == id);
-        if (order == null) return NotFound();
+        if (username == null)
+            return RedirectToAction("Login", "Account",
+                new { returnUrl = Request.Path + Request.QueryString });
+
+        var order = await _context.Orders
+            .Include(o => o.OrderDetails)
+            .ThenInclude(d => d.Product)
+            .FirstOrDefaultAsync(o => o.OrderId == id);
+
+        if (order == null)
+            return NotFound();
 
         if (!IsAdmin() && !IsStaff() && order.Username != username)
             return RedirectToAction(nameof(Index));
+
+        // Lấy các sản phẩm đang được giữ cho đơn hàng.
+        var orderStocks = await _context.OrderStocks
+            .Include(os => os.ShoeStock)
+            .Include(os => os.OrderDetail)
+            .Where(os => os.OrderDetail!.OrderId == id)
+            .ToListAsync();
+
+        int expectedStockCount = await _context.OrderDetails
+            .Where(d => d.OrderId == id)
+            .SumAsync(d => d.Quantity);
+
+        var now = DateTime.UtcNow;
+
+        var reservationTimes = orderStocks
+            .Where(os => os.ShoeStock?.ReservedUntil != null)
+            .Select(os => os.ShoeStock!.ReservedUntil!.Value)
+            .ToList();
+
+        bool reservationValid =
+            expectedStockCount > 0 &&
+            orderStocks.Count == expectedStockCount &&
+            orderStocks.All(os =>
+                os.ShoeStock != null &&
+                os.ShoeStock.Status == ShoeStock.InventoryStatus.Reserved &&
+                os.ShoeStock.ReservedUntil.HasValue &&
+                os.ShoeStock.ReservedUntil.Value > now);
+
+        bool canContinuePayment =
+            order.Username == username &&
+            order.PaymentMethod == "VNPay" &&
+            order.Status == "Pending" &&
+            order.PaymentStatus == "Pending" &&
+            reservationValid;
+
+        ViewBag.CanContinuePayment = canContinuePayment;
+
+        if (canContinuePayment && reservationTimes.Any())
+        {
+            DateTime expiry = reservationTimes.Min();
+
+            ViewBag.ReservedUntilUtcText =
+                DateTime.SpecifyKind(expiry, DateTimeKind.Utc)
+                    .ToString("yyyy-MM-ddTHH:mm:ssZ");
+        }
 
         return View(order);
     }
@@ -129,6 +184,29 @@ public class OrderController : Controller
 
         if (order == null)
             return NotFound();
+
+
+        // Không cho Staff/Admin thay đổi trạng thái
+        // khi đơn hàng vẫn còn thời gian giữ sản phẩm.
+        var reservationCheckTime = DateTime.UtcNow;
+
+        var hasActiveReservation = await _context.OrderStocks
+            .AnyAsync(os =>
+                os.OrderDetail != null &&
+                os.OrderDetail.OrderId == orderId &&
+                os.ShoeStock != null &&
+                os.ShoeStock.Status == ShoeStock.InventoryStatus.Reserved &&
+                os.ShoeStock.ReservedUntil != null &&
+                os.ShoeStock.ReservedUntil > reservationCheckTime);
+
+        if (hasActiveReservation)
+        {
+            TempData["OrderError"] =
+                "This order is currently reserved. Its status cannot be changed until the reservation expires.";
+
+            return RedirectToAction(nameof(Details), new { id = orderId });
+        }
+
 
         if (order.Status == "Cancelled")
         {

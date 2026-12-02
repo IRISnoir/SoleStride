@@ -81,6 +81,18 @@ public class CheckoutController : Controller
         return cart;
     }
 
+    private static bool TryParseOrderId(
+    string transactionRef,
+    out int orderId)
+    {
+        int separatorIndex = transactionRef.IndexOf('_');
+
+        string orderIdText = separatorIndex >= 0
+            ? transactionRef.Substring(0, separatorIndex)
+            : transactionRef;
+
+        return int.TryParse(orderIdText, out orderId);
+    }
 
     // =========================
     // CHECKOUT
@@ -453,7 +465,7 @@ public class CheckoutController : Controller
             await _context.SaveChangesAsync();
 
             // Thời điểm hết hạn giữ hàng: 10 phút.
-            DateTime reservedUntil = DateTime.UtcNow.AddMinutes(1);
+            DateTime reservedUntil = DateTime.UtcNow.AddSeconds(10);
 
             // Tạo chi tiết đơn và liên kết từng đôi giày vật lý.
             foreach (var item in cart)
@@ -529,7 +541,7 @@ public class CheckoutController : Controller
             {
                 var paymentModel = new VnPayRequestModel
                 {
-                    OrderId = order.OrderId.ToString(),
+                    OrderId = $"{order.OrderId}_{Guid.NewGuid():N}",
                     Amount = order.TotalAmount,
                     OrderInfo = $"Payment for SoleStride order {order.OrderId}"
                 };
@@ -614,7 +626,7 @@ public class CheckoutController : Controller
             string transactionRef =
                 Request.Query["vnp_TxnRef"].ToString();
 
-            if (!int.TryParse(transactionRef, out int orderId))
+            if (!TryParseOrderId(transactionRef, out int orderId))
             {
                 return ResponseVNPay("01", "Order not found");
             }
@@ -745,28 +757,10 @@ public class CheckoutController : Controller
             }
 
             // Chỉ xử lý thất bại nếu đơn vẫn đang chờ thanh toán.
-            if (currentOrder.PaymentStatus == "Pending")
-            {
-                currentOrder.PaymentStatus = "Failed";
 
-                foreach (var orderStock in orderStocks)
-                {
-                    var stock = orderStock.ShoeStock;
-
-                    if (stock != null &&
-                        stock.Status == ShoeStock.InventoryStatus.Reserved)
-                    {
-                        stock.Status =
-                            ShoeStock.InventoryStatus.Available;
-
-                        stock.ReservedUntil = null;
-                    }
-
-                    _context.OrderStocks.Remove(orderStock);
-                }
-
-                await _context.SaveChangesAsync();
-            }
+            // Thanh toán thất bại không đồng nghĩa với hết hạn giữ hàng.
+            // Giữ đơn ở trạng thái Pending để khách có thể thanh toán lại.
+            // Cleanup Service sẽ giải phóng hàng khi ReservedUntil hết hạn.
 
             await transaction.CommitAsync();
 
@@ -812,7 +806,7 @@ public class CheckoutController : Controller
         string transactionRef =
             Request.Query["vnp_TxnRef"].ToString();
 
-        if (!int.TryParse(transactionRef, out int orderId))
+        if (!TryParseOrderId(transactionRef, out int orderId))
         {
             return BadRequest("Invalid order reference.");
         }
@@ -885,4 +879,80 @@ public class CheckoutController : Controller
             new { id = order.OrderId });
     }
 
+    // =========================
+    // CONTINUE PAYMENT
+    // =========================
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ContinuePayment(int orderId)
+    {
+        var username = HttpContext.Session.GetString("Username");
+
+        if (username == null)
+            return RedirectToAction("Login", "Account");
+
+        var order = await _context.Orders
+            .FirstOrDefaultAsync(o =>
+                o.OrderId == orderId &&
+                o.Username == username);
+
+        if (order == null)
+            return NotFound();
+
+        if (order.PaymentMethod != "VNPay" ||
+            order.Status != "Pending" ||
+            order.PaymentStatus != "Pending")
+        {
+            TempData["OrderError"] =
+                "This order is not eligible for payment.";
+
+            return RedirectToAction(
+                "Details", "Order", new { id = orderId });
+        }
+
+        var orderStocks = await _context.OrderStocks
+            .Include(os => os.ShoeStock)
+            .Include(os => os.OrderDetail)
+            .Where(os => os.OrderDetail!.OrderId == orderId)
+            .ToListAsync();
+
+        int expectedStockCount = await _context.OrderDetails
+            .Where(d => d.OrderId == orderId)
+            .SumAsync(d => d.Quantity);
+
+        DateTime now = DateTime.UtcNow;
+
+        bool reservationValid =
+            expectedStockCount > 0 &&
+            orderStocks.Count == expectedStockCount &&
+            orderStocks.All(os =>
+                os.ShoeStock != null &&
+                os.ShoeStock.Status ==
+                    ShoeStock.InventoryStatus.Reserved &&
+                os.ShoeStock.ReservedUntil.HasValue &&
+                os.ShoeStock.ReservedUntil.Value > now);
+
+        if (!reservationValid)
+        {
+            TempData["OrderError"] =
+                "The reservation has expired. You cannot continue payment.";
+
+            return RedirectToAction(
+                "Details", "Order", new { id = orderId });
+        }
+
+        var paymentModel = new VnPayRequestModel
+        {
+            OrderId = $"{order.OrderId}_{Guid.NewGuid():N}",
+            Amount = order.TotalAmount,
+            OrderInfo = $"Payment for SoleStride order {order.OrderId}"
+        };
+
+        string paymentUrl = _vnPayService.CreatePaymentUrl(
+            HttpContext,
+            paymentModel);
+
+        return Redirect(paymentUrl);
+    }
 }

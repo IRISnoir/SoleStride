@@ -48,7 +48,7 @@ namespace SoleStride.Services
                 try
                 {
                     await Task.Delay(
-                        TimeSpan.FromMinutes(1),
+                        TimeSpan.FromSeconds(0,5),
                         stoppingToken);
                 }
                 catch (OperationCanceledException)

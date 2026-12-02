@@ -19,6 +19,7 @@
         "Pending" => "bg-warning text-dark",
         "Failed" => "bg-danger text-white",
         "Unpaid" => "bg-secondary text-white",
+        "Expired" => "bg-secondary text-white",
         _ => "bg-light text-dark"
     };
 
@@ -150,6 +151,45 @@
                 </span>
             </div>
 
+            @if (ViewBag.CanContinuePayment == true)
+            {
+                <div class="mt-3 p-3 rounded"
+                     style="background:var(--bg-subtle); border:1px solid var(--border);">
+
+                    <div class="fw-semibold mb-1">
+                        <i class="bi bi-clock-history me-1"></i>
+                        Reservation time remaining
+                    </div>
+
+                    <div id="reservationCountdown"
+                         class="fs-3 fw-bold text-warning"
+                         data-expiry-utc="@ViewBag.ReservedUntilUtcText">
+                        --:--
+                    </div>
+
+                    <p class="text-muted small mb-3">
+                        Complete your payment before the reservation expires.
+                    </p>
+
+                    <form asp-controller="Checkout"
+                          asp-action="ContinuePayment"
+                          method="post">
+                        @Html.AntiForgeryToken()
+
+                        <input type="hidden"
+                               name="orderId"
+                               value="@Model.OrderId" />
+
+                        <button type="submit"
+                                id="continuePaymentButton"
+                                class="btn-brand w-100 justify-content-center">
+                            <i class="bi bi-credit-card me-2"></i>
+                            Continue Payment
+                        </button>
+                    </form>
+                </div>
+            }
+
             @if (!string.IsNullOrEmpty(Model.PaymentTransactionNo))
             {
                 <div class="mb-3">
@@ -250,3 +290,62 @@
         </div>
     </div>
 </div>
+
+
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const countdown = document.getElementById("reservationCountdown");
+
+            if (!countdown) return;
+
+            // Lấy khu vực chứa bộ đếm và nút thanh toán.
+            const reservationBox = countdown.closest(".mt-3.p-3.rounded");
+
+            const expiryText = countdown.dataset.expiryUtc;
+            const expiryTime = new Date(expiryText).getTime();
+
+            function hideExpiredReservation() {
+                if (reservationBox) {
+                    reservationBox.style.display = "none";
+                }
+            }
+
+            function updateCountdown() {
+                const remaining = expiryTime - Date.now();
+
+                // Khi hết thời gian: ẩn toàn bộ khu vực giữ hàng.
+                if (remaining <= 0) {
+                    hideExpiredReservation();
+                    // Chờ Background Service cập nhật database,
+                    // sau đó tải lại trang để lấy trạng thái mới nhất.
+                    setTimeout(function () {
+                        window.location.reload();
+                    }, 100);
+                    return;
+                }
+
+                const totalSeconds = Math.floor(remaining / 1000);
+                const minutes = Math.floor(totalSeconds / 60);
+                const seconds = totalSeconds % 60;
+
+                countdown.textContent =
+                    String(minutes).padStart(2, "0") + ":" +
+                    String(seconds).padStart(2, "0");
+
+                setTimeout(updateCountdown, 1000);
+            }
+
+            // Không hiển thị nút thanh toán nếu thời gian không hợp lệ.
+            if (Number.isNaN(expiryTime)) {
+                hideExpiredReservation();
+                return;
+            }
+
+            // Nếu tải lại trang mà thời gian đã hết,
+            // khu vực thanh toán cũng sẽ được ẩn ngay.
+            updateCountdown();
+        });
+    </script>
+}
