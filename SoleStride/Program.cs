@@ -38,6 +38,19 @@ builder.Services.AddScoped<VnPayReservationCleanupService>();
 builder.Services.AddHostedService<VnPayReservationBackgroundService>();
 
 var app = builder.Build();
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider
+        .GetRequiredService<SoleStrideDbContext>();
+
+    var connection = db.Database.GetDbConnection();
+
+    Console.WriteLine("========== DATABASE INFO ==========");
+    Console.WriteLine($"Server: {connection.DataSource}");
+    Console.WriteLine($"Database: {connection.Database}");
+    Console.WriteLine($"Environment: {app.Environment.EnvironmentName}");
+    Console.WriteLine("===================================");
+}
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
