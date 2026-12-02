@@ -142,6 +142,58 @@
                             </div>
                         }
                     </div>
+                    
+                    <!-- Payment Method -->
+                    <div class="mt-4 pt-3 border-top">
+                        <h2 class="h5 fw-bold mb-1">2. Payment Method</h2>
+                        <p class="text-muted small mb-3">
+                            Choose how you would like to pay for your order.
+                        </p>
+
+                        <div class="d-flex flex-column gap-3">
+
+                            <!-- Cash on Delivery -->
+                            <label class="border rounded-3 p-3 d-flex align-items-center gap-3"
+                                    style="cursor:pointer;">
+                                <input type="radio"
+                                        name="paymentMethod"
+                                        value="COD"
+                                        class="form-check-input"
+                                        checked
+                                        required />
+
+                                <div class="flex-grow-1">
+                                    <div class="fw-bold">Cash on Delivery (COD)</div>
+                                    <div class="text-muted small">
+                                        Pay when your order is delivered.
+                                    </div>
+                                </div>
+
+                                <span class="badge bg-light text-dark border">COD</span>
+                            </label>
+
+                            <!-- VNPay -->
+                            <label class="border rounded-3 p-3 d-flex align-items-center gap-3"
+                                    style="cursor:pointer;">
+                                <input type="radio"
+                                        name="paymentMethod"
+                                        value="VNPay"
+                                        class="form-check-input"
+                                        required />
+
+                                <div class="flex-grow-1">
+                                    <div class="fw-bold">VNPay</div>
+                                    <div class="text-muted small">
+                                        Pay securely online using VNPay.
+                                    </div>
+                                </div>
+
+                                <span class="badge bg-primary">Online Payment</span>
+                            </label>
+
+                        </div>
+                    </div>
+
 
                     <div class="d-flex align-items-center gap-2 mt-4">
                         <button type="submit" class="btn-brand flex-grow-1" style="padding:0.75rem 1.5rem; font-size:1rem;">
@@ -176,10 +228,10 @@
                             }
                             <div>
                                 <div class="fw-bold small text-dark">@item.ShoesName</div>
-                                <span class="text-muted small">Qty: @item.Quantity × $@item.FinalPrice.ToString("F2")</span>
+                                <span class="text-muted small">Qty: @item.Quantity × @item.FinalPrice.ToString("0") VND</span>
                             </div>
                         </div>
-                        <span class="fw-bold small text-dark">$@item.Subtotal.ToString("F2")</span>
+                        <span class="fw-bold small text-dark">@item.Subtotal.ToString("0") VND</span>
                     </div>
                 }
             </div>
@@ -191,7 +243,7 @@
 
             <div class="summary-row total">
                 <span>Total Due</span>
-                <span>$@totalAmount.ToString("F2")</span>
+                <span>@totalAmount.ToString("0") VND</span>
             </div>
         </div>
 

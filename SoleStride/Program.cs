@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using SoleStride.Models;
+using SoleStride.Services;
 
 var contentRoot = Directory.Exists(Path.Combine(Directory.GetCurrentDirectory(), "Views"))
     ? Directory.GetCurrentDirectory()
@@ -24,6 +26,16 @@ builder.Services.AddSession(options =>
     options.Cookie.HttpOnly = true;
     options.Cookie.IsEssential = true;
 });
+
+builder.Services.Configure<VnPayConfig>(
+    builder.Configuration.GetSection("VnPay")
+);
+
+builder.Services.AddScoped<IVnPayService, VnPayService>();
+
+builder.Services.AddScoped<VnPayReservationCleanupService>();
+
+builder.Services.AddHostedService<VnPayReservationBackgroundService>();
 
 var app = builder.Build();
 

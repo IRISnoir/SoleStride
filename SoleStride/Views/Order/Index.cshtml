@@ -76,7 +76,7 @@ else
                                 <span class="fw-semibold text-dark">@(item.ReceiverName ?? item.Username)</span>
                             </td>
                             <td>
-                                <span class="fw-bold text-dark">$@item.TotalAmount.ToString("F2")</span>
+                                <span class="fw-bold text-dark">@item.TotalAmount.ToString("0") VND</span>
                             </td>
                             <td>
                                 <span class="badge @badgeClass px-2 py-1" style="font-size:0.75rem; border-radius:var(--radius-full);">

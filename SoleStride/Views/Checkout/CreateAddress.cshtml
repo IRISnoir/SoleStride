@@ -28,20 +28,20 @@
                 <div class="row g-3 mb-3">
                     <div class="col-md-6">
                         <label asp-for="RecipientName" class="form-label-custom">Recipient Full Name</label>
-                        <input asp-for="RecipientName" class="form-control-custom" placeholder="e.g. John Doe" value="@ViewBag.DefaultName" />
+                        <input asp-for="RecipientName" class="form-control-custom" placeholder="Ví dụ: Nguyễn Văn An" value="@ViewBag.DefaultName" />
                         <span asp-validation-for="RecipientName" class="text-danger small"></span>
                     </div>
 
                     <div class="col-md-6">
                         <label asp-for="Phone" class="form-label-custom">Phone Number</label>
-                        <input asp-for="Phone" class="form-control-custom" placeholder="e.g. +1 (555) 019-2834" />
+                        <input asp-for="Phone" class="form-control-custom" placeholder="Ví dụ: 0912345678" />
                         <span asp-validation-for="Phone" class="text-danger small"></span>
                     </div>
                 </div>
 
                 <div class="mb-3">
                     <label asp-for="AddressLine" class="form-label-custom">Street Address & Apartment / Suite</label>
-                    <textarea asp-for="AddressLine" class="form-control-custom" rows="3" placeholder="Enter house number, street name, ward, district, city..."></textarea>
+                    <textarea asp-for="AddressLine" class="form-control-custom" rows="3" placeholder="Ví dụ: Số nhà, tên đường, phường/xã, tỉnh/thành phố..."></textarea>
                     <span asp-validation-for="AddressLine" class="text-danger small"></span>
                 </div>
 

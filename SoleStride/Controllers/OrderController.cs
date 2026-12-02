@@ -56,76 +56,191 @@ public class OrderController : Controller
         return View(order);
     }
 
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> UpdateStatus(int orderId, string status)
+
+    private async Task ReleaseOrderStocksAsync(Order order)
     {
-        if (!IsAdmin() && !IsStaff()) return RedirectToAction("Login", "Account", new { returnUrl = Request.Path + Request.QueryString });
+        // Không tự động trả hàng nếu đơn đã thanh toán.
+        if (order.PaymentStatus == "Paid")
+            return;
 
-        var order = await _context.Orders.FindAsync(orderId);
-        if (order != null)
+        var orderDetails = await _context.OrderDetails
+            .Where(od => od.OrderId == order.OrderId)
+            .ToListAsync();
+
+        var orderDetailIds = orderDetails
+            .Select(od => od.OrderDetailId)
+            .ToList();
+
+        var orderStocks = await _context.OrderStocks
+            .Where(os => orderDetailIds.Contains(os.OrderDetailId))
+            .Include(os => os.ShoeStock)
+            .ToListAsync();
+
+        foreach (var orderStock in orderStocks)
         {
-            order.Status = status;
+            var stock = orderStock.ShoeStock;
 
-            if (order.Status == "Cancelled")
+            if (stock != null)
             {
-                var orderDetails = await _context.OrderDetails
-                .Where(od => od.OrderId == orderId)
-                .ToListAsync();
-
-                var orderDetailIds = orderDetails.Select(od => od.OrderDetailId).ToList();
-
-                var orderStocks = await _context.OrderStocks
-                    .Where(os => orderDetailIds.Contains(os.OrderDetailId))
-                    .ToListAsync();
-
-                foreach (var orderStock in orderStocks)
+                if (order.PaymentMethod == "VNPay" &&
+                    stock.Status == ShoeStock.InventoryStatus.Reserved)
                 {
-                    var shoeStock = await _context.ShoeStocks.FindAsync(orderStock.StockId);
-                    if (shoeStock != null)
-                    {
-                        shoeStock.Status = ShoeStock.InventoryStatus.Available;
-                        shoeStock.PurchaseDate = null;
-                    }
+                    stock.Status = ShoeStock.InventoryStatus.Available;
+                    stock.ReservedUntil = null;
+                }
+                else if (order.PaymentMethod == "COD" &&
+                         stock.Status == ShoeStock.InventoryStatus.Sold)
+                {
+                    stock.Status = ShoeStock.InventoryStatus.Available;
+                    stock.PurchaseDate = null;
                 }
             }
 
+            // Xóa liên kết hàng với đơn đã hủy.
+            _context.OrderStocks.Remove(orderStock);
+        }
+    }
+
+
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateStatus(
+        int orderId,
+        string status)
+    {
+        if (!IsAdmin() && !IsStaff())
+            return Forbid();
+
+        var allowedStatuses = new[]
+        {
+        "Pending",
+        "Processing",
+        "Shipped",
+        "Delivered",
+        "Cancelled"
+    };
+
+        if (!allowedStatuses.Contains(status))
+            return BadRequest("Invalid order status.");
+
+        var order = await _context.Orders
+            .FirstOrDefaultAsync(o => o.OrderId == orderId);
+
+        if (order == null)
+            return NotFound();
+
+        if (order.Status == "Cancelled")
+        {
+            TempData["OrderError"] = "This order has already been cancelled.";
+            return RedirectToAction(nameof(Details), new { id = orderId });
+        }
+
+        if (status == "Cancelled")
+        {
+            if (order.PaymentStatus == "Paid")
+            {
+                TempData["OrderError"] =
+                    "This order has been paid. Please process a refund before cancellation.";
+
+                return RedirectToAction(nameof(Details), new { id = orderId });
+            }
+
+            // Không cho hủy VNPay đang chờ thanh toán ở bước này.
+            // Cần xử lý giao dịch đến muộn và giải phóng reservation đồng bộ.
+            if (order.PaymentMethod == "VNPay" &&
+                order.PaymentStatus == "Pending")
+            {
+                TempData["OrderError"] =
+                    "This VNPay order is awaiting payment verification.";
+
+                return RedirectToAction(nameof(Details), new { id = orderId });
+            }
+
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync();
+
+            await ReleaseOrderStocksAsync(order);
+
+            order.Status = "Cancelled";
+
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
+        else
+        {
+            order.Status = status;
             await _context.SaveChangesAsync();
         }
+
         return RedirectToAction(nameof(Details), new { id = orderId });
     }
+
+
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CancelOrder(int orderId)
     {
-        var order = await _context.Orders.FindAsync(orderId);
-        if (order != null)
+        var username = HttpContext.Session.GetString("Username");
+
+        if (username == null)
         {
-            order.Status = "Cancelled";
-
-            var orderDetails = await _context.OrderDetails
-                .Where(od => od.OrderId == orderId)
-                .ToListAsync();
-
-            var orderDetailIds = orderDetails.Select(od => od.OrderDetailId).ToList();
-
-            var orderStocks = await _context.OrderStocks
-                .Where(os => orderDetailIds.Contains(os.OrderDetailId))
-                .ToListAsync();
-
-            foreach (var orderStock in orderStocks)
-            {
-                var shoeStock = await _context.ShoeStocks.FindAsync(orderStock.StockId);
-                if (shoeStock != null)
-                {
-                    shoeStock.Status = ShoeStock.InventoryStatus.Available;
-                    shoeStock.PurchaseDate = null;
-                }
-            }
-
-            await _context.SaveChangesAsync();
+            return RedirectToAction("Login", "Account");
         }
+
+        var order = await _context.Orders
+            .FirstOrDefaultAsync(o => o.OrderId == orderId);
+
+        if (order == null)
+            return NotFound();
+
+        // Khách chỉ được hủy đơn của chính mình.
+        if (order.Username != username)
+            return Forbid();
+
+        // Chỉ được hủy trước khi giao hàng.
+        if (order.Status != "Pending" &&
+            order.Status != "Processing")
+        {
+            TempData["OrderError"] =
+                "This order can no longer be cancelled.";
+
+            return RedirectToAction(nameof(Details), new { id = orderId });
+        }
+
+        if (order.PaymentStatus == "Paid")
+        {
+            TempData["OrderError"] =
+                "This order has already been paid. Please contact support for a refund.";
+
+            return RedirectToAction(nameof(Details), new { id = orderId });
+        }
+
+        // Chưa cho khách tự hủy VNPay Pending.
+        // Tránh trường hợp VNPay báo thanh toán thành công sau khi hàng đã được trả kho.
+        if (order.PaymentMethod == "VNPay" &&
+            order.PaymentStatus == "Pending")
+        {
+            TempData["OrderError"] =
+                "Your VNPay payment is still being verified.";
+
+            return RedirectToAction(nameof(Details), new { id = orderId });
+        }
+
+        await using var transaction =
+            await _context.Database.BeginTransactionAsync();
+
+        await ReleaseOrderStocksAsync(order);
+
+        order.Status = "Cancelled";
+
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        TempData["OrderSuccess"] =
+            "Order cancelled successfully.";
+
         return RedirectToAction(nameof(Details), new { id = orderId });
     }
 }

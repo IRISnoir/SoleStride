@@ -1,3 +1,4 @@
+
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -16,12 +17,30 @@ namespace SoleStride.Models
         public DateTime OrderDate { get; set; } = DateTime.Now;
 
         [Required]
+        [Range(typeof(decimal), "0", "999999999999999",
+            ErrorMessage = "Total amount cannot be negative.")]
         public decimal TotalAmount { get; set; }
 
+        // Order fulfillment status
         [Required]
         [MaxLength(20)]
         public string Status { get; set; } = "Pending";
 
+        // Payment information
+        [Required]
+        [MaxLength(20)]
+        public string PaymentMethod { get; set; } = "COD";
+
+        [Required]
+        [MaxLength(20)]
+        public string PaymentStatus { get; set; } = "Unpaid";
+
+        [MaxLength(100)]
+        public string? PaymentTransactionNo { get; set; }
+
+        public DateTime? PaymentDate { get; set; }
+
+        // Shipping information
         [MaxLength(500)]
         public string? ShippingAddress { get; set; }
 
@@ -34,6 +53,7 @@ namespace SoleStride.Models
         [MaxLength(1000)]
         public string? CustomerNote { get; set; }
 
-        public ICollection<OrderDetail> OrderDetails { get; set; } = new List<OrderDetail>();
+        public ICollection<OrderDetail> OrderDetails { get; set; }
+            = new List<OrderDetail>();
     }
 }

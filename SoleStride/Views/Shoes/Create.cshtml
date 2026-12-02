@@ -79,10 +79,18 @@
             <div class="form-section-title">Pricing</div>
             <div class="form-row">
                 <div class="mb-3">
-                    <label asp-for="Price" class="form-label-custom"></label>
+                    <label asp-for="Price" class="form-label-custom">Price (VND)</label>
                     <div class="input-group">
-                        <span class="input-group-text" style="border-radius:10px 0 0 10px; border:1px solid #e9ecef; background:#f8f9fa;">$</span>
-                        <input asp-for="Price" class="form-control form-control-custom" style="border-radius:0 10px 10px 0;" placeholder="0.00" />
+                        <input asp-for="Price"
+                               type="number"
+                               min="1"
+                               step="1"
+                               class="form-control form-control-custom"
+                               placeholder="Ví dụ: 2000000" />
+                        <span class="input-group-text"
+                              style="border-radius:0 10px 10px 0; border:1px solid #e9ecef; background:#f8f9fa;">
+                            VND
+                        </span>
                     </div>
                     <span asp-validation-for="Price" class="text-danger-custom"></span>
                 </div>

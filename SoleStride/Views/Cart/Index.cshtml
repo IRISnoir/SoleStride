@@ -93,12 +93,18 @@ else
                                     <td>
                                         @if (item.SalePercentage > 0)
                                         {
-                                            <div class="text-danger fw-bold">$@item.FinalPrice.ToString("F2")</div>
-                                            <div class="text-muted text-decoration-line-through small">$@item.Price.ToString("F2")</div>
+                                            <div class="text-danger fw-bold">
+                                                @item.FinalPrice.ToString("0") VND
+                                            </div>
+                                            <div class="text-muted text-decoration-line-through small">
+                                                @item.Price.ToString("0") VND
+                                            </div>
                                         }
                                         else
                                         {
-                                            <div class="fw-bold text-dark">$@item.Price.ToString("F2")</div>
+                                            <div class="fw-bold text-dark">
+                                                @item.Price.ToString("0") VND
+                                            </div>
                                         }
                                     </td>
                                     <td>
@@ -115,8 +121,9 @@ else
                                         </form>
                                     </td>
                                     <td>
-                                        <span class="fw-bold cart-subtotal text-dark" data-price="@item.FinalPrice">
-                                            $@item.Subtotal.ToString("F2")
+                                        <span class="fw-bold cart-subtotal text-dark"
+                                              data-price="@item.FinalPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                                            @item.Subtotal.ToString("0") VND
                                         </span>
                                     </td>
                                     <td>
@@ -154,7 +161,7 @@ else
 
                 <div class="summary-row">
                     <span>Items Subtotal (@Model.Sum(i => i.Quantity) items)</span>
-                    <span id="cartSubtotalText">$@totalAmount.ToString("F2")</span>
+                    <span id="cartSubtotalText">@totalAmount.ToString("0") VND</span>
                 </div>
 
                 <div class="summary-row">
@@ -164,12 +171,12 @@ else
 
                 <div class="summary-row">
                     <span>Tax Estimate</span>
-                    <span>$0.00</span>
+                    <span>0 VND</span>
                 </div>
 
                 <div class="summary-row total">
                     <span>Total Amount</span>
-                    <span id="cartGrandTotal">$@totalAmount.ToString("F2")</span>
+                    <span id="cartGrandTotal">@totalAmount.ToString("0") VND</span>
                 </div>
 
                 <div class="mt-4">
@@ -193,28 +200,60 @@ else
 
     @section Scripts {
         <script>
+
+            function formatVND(amount) {
+                return Math.round(amount) + ' VND';
+            }
+
             function updateCartRow(input) {
                 const row = input.closest('tr');
-                const qty = parseInt(input.value) || 1;
+
+                let qty = parseInt(input.value) || 1;
+
+                if (qty < 1) {
+                    qty = 1;
+                    input.value = 1;
+                }
+
                 const price = parseFloat(input.dataset.price) || 0;
+
                 const subtotalCell = row.querySelector('.cart-subtotal');
                 const subtotal = qty * price;
-                subtotalCell.textContent = '$' + subtotal.toFixed(2);
+
+                subtotalCell.textContent = formatVND(subtotal);
+
                 updateGrandTotal();
+
                 input.form.submit();
             }
 
             function updateGrandTotal() {
                 let total = 0;
+
                 document.querySelectorAll('.cart-subtotal').forEach(function(cell) {
-                    total += parseFloat(cell.textContent.replace('$', '')) || 0;
+                    const row = cell.closest('tr');
+                    const input = row.querySelector('.cart-qty-input');
+
+                    const price = parseFloat(input.dataset.price) || 0;
+                    const quantity = parseInt(input.value) || 1;
+
+                    total += price * quantity;
                 });
-                const formatted = '$' + total.toFixed(2);
+
+                const formatted = formatVND(total);
+
                 const grandTotalEl = document.getElementById('cartGrandTotal');
                 const subtotalTextEl = document.getElementById('cartSubtotalText');
-                if (grandTotalEl) grandTotalEl.textContent = formatted;
-                if (subtotalTextEl) subtotalTextEl.textContent = formatted;
+
+                if (grandTotalEl) {
+                    grandTotalEl.textContent = formatted;
+                }
+
+                if (subtotalTextEl) {
+                    subtotalTextEl.textContent = formatted;
+                }
             }
+
         </script>
     }
 }

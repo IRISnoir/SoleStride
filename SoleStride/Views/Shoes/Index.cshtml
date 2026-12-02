@@ -65,13 +65,17 @@
                 <label for="color" class="form-label-custom">Color</label>
                 <input type="text" name="color" id="color" class="form-control-custom" placeholder="e.g. Black, White" value="@ViewBag.SelectedColor" />
             </div>
-
+           
             <div>
-                <label for="minPrice" class="form-label-custom">Price Range ($)</label>
+                <label for="minPrice" class="form-label-custom">Price Range (VND)</label>
                 <div class="d-flex align-items-center gap-1">
-                    <input type="number" name="minPrice" id="minPrice" class="form-control-custom" min="0" step="0.01" placeholder="Min $" value="@ViewBag.MinPrice" />
+                    <input type="number" name="minPrice" id="minPrice"
+                           class="form-control-custom" min="0" step="1"
+                           placeholder="Min VND" value="@ViewBag.MinPrice" />
                     <span class="text-muted">-</span>
-                    <input type="number" name="maxPrice" id="maxPrice" class="form-control-custom" min="0" step="0.01" placeholder="Max $" value="@ViewBag.MaxPrice" />
+                    <input type="number" name="maxPrice" id="maxPrice"
+                           class="form-control-custom" min="0" step="1"
+                           placeholder="Max VND" value="@ViewBag.MaxPrice" />
                 </div>
             </div>
 
@@ -124,8 +128,11 @@ else
     <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
         @foreach (var item in Model)
         {
-            var salePrice = item.SalePercentage.HasValue && item.SalePercentage > 0
-                ? item.Price * (decimal)(1 - item.SalePercentage.Value / 100)
+           var salePrice = item.SalePercentage.HasValue && item.SalePercentage > 0
+                ? decimal.Round(
+                    item.Price * (1 - (decimal)item.SalePercentage.Value / 100m),
+                    0,
+                    MidpointRounding.AwayFromZero)
                 : item.Price;
 
             <div class="col">
@@ -184,12 +191,12 @@ else
                         <div class="price-section">
                             @if (item.SalePercentage.HasValue && item.SalePercentage > 0)
                             {
-                                <span class="price-sale">$@salePrice.ToString("F2")</span>
-                                <span class="price-original">$@item.Price.ToString("F2")</span>
+                                <span class="price-sale">$@salePrice.ToString("0") VND</span>
+                                <span class="price-original">$@item.Price.ToString("0") VND</span>
                             }
                             else
                             {
-                                <span class="price-regular">$@item.Price.ToString("F2")</span>
+                                <span class="price-regular">$@item.Price.ToString("0") VND</span>
                             }
                         </div>
 
