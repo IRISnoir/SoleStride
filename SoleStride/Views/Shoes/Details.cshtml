@@ -112,12 +112,12 @@
                     @if (Model.SalePercentage.HasValue && Model.SalePercentage > 0)
                     {
                         <span class="detail-price-main">@salePrice.ToString("0") VND</span>
-                        <span class="detail-price-strike">$@Model.Price.ToString("0") VND</span>
+                        <span class="detail-price-strike">@Model.Price.ToString("0") VND</span>
                         <span class="badge bg-danger text-white ms-2" style="font-size:0.8rem;">Save @Model.SalePercentage.Value%</span>
                     }
                     else
                     {
-                        <span class="detail-price-main" style="color:var(--text-main);">$@Model.Price.ToString("0") VND</span>
+                        <span class="detail-price-main" style="color:var(--text-main);">@Model.Price.ToString("0") VND</span>
                     }
                 </div>
 

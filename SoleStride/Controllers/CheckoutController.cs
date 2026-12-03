@@ -465,7 +465,7 @@ public class CheckoutController : Controller
             await _context.SaveChangesAsync();
 
             // Thời điểm hết hạn giữ hàng: 10 phút.
-            DateTime reservedUntil = DateTime.UtcNow.AddSeconds(10);
+            DateTime reservedUntil = DateTime.UtcNow.AddMinutes(3);
 
             // Tạo chi tiết đơn và liên kết từng đôi giày vật lý.
             foreach (var item in cart)
