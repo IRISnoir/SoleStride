@@ -1,4 +1,5 @@
 @model IEnumerable<SoleStride.Models.Order>
+@using SoleStride.Helpers
 
 @{
     ViewData["Title"] = "Order History";
@@ -70,13 +71,13 @@ else
                                 <span class="fw-bold text-dark">#@item.OrderId</span>
                             </td>
                             <td>
-                                <span class="text-muted small">@item.OrderDate.ToString("MMM dd, yyyy HH:mm")</span>
+                                <span class="text-muted small"> @DateTimeHelper.ToVietnamTime(item.OrderDate)?.ToString("MMM dd, yyyy HH:mm")</span>
                             </td>
                             <td>
                                 <span class="fw-semibold text-dark">@(item.ReceiverName ?? item.Username)</span>
                             </td>
                             <td>
-                                <span class="fw-bold text-dark">$@item.TotalAmount.ToString("F2")</span>
+                                <span class="fw-bold text-dark">@item.TotalAmount.ToString("0") VND</span>
                             </td>
                             <td>
                                 <span class="badge @badgeClass px-2 py-1" style="font-size:0.75rem; border-radius:var(--radius-full);">

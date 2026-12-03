@@ -81,7 +81,7 @@
                 </svg>
             </div>
             <div>
-                <div class="dash-stat-value">$@Model.TotalRevenue.ToString("N0")</div>
+                <div class="dash-stat-value">@Model.TotalRevenue.ToString("0") VND</div>
                 <div class="dash-stat-label">Revenue</div>
             </div>
         </div>
@@ -128,7 +128,7 @@
                                     <td class="fw-semibold">#@order.OrderId</td>
                                     <td>@order.Username</td>
                                     <td>@order.OrderDate.ToString("MMM dd, HH:mm")</td>
-                                    <td class="fw-semibold">$@order.TotalAmount.ToString("F2")</td>
+                                    <td class="fw-semibold">@order.TotalAmount.ToString("0") VND</td>
                                     <td>
                                         <span class="badge order-status-badge status-@order.Status.ToLower()">@order.Status</span>
                                     </td>
@@ -293,12 +293,12 @@
                                 @if (ranking == 1)
                                 {
                                     <span style="color: #e85d04;" class="fw-semibold">@cat.CategoryName</span>
-                                    <span style="color: #e85d04;" class="small">$@cat.Revenue.ToString("N0") (@((totalCategoryRevenue > 0 ? cat.Revenue / totalCategoryRevenue * 100 : 0).ToString("0.0"))%)</span>
+                                    <span style="color: #e85d04;" class="small">@cat.Revenue.ToString("0") VND (@((totalCategoryRevenue > 0 ? cat.Revenue / totalCategoryRevenue * 100 : 0).ToString("0.0"))%)</span>
                                 }
                                 else
                                 {
                                     <span class="fw-semibold">@cat.CategoryName</span>
-                                    <span class="text-muted small">$@cat.Revenue.ToString("N0") (@((totalCategoryRevenue > 0 ? cat.Revenue / totalCategoryRevenue * 100 : 0).ToString("0.0"))%)</span>
+                                    <span class="text-muted small">@cat.Revenue.ToString("0") VND (@((totalCategoryRevenue > 0 ? cat.Revenue / totalCategoryRevenue * 100 : 0).ToString("0.0"))%)</span>
                                 }
                             </div>
                             <div class="progress" style="height:8px;">
@@ -411,7 +411,31 @@
         labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.RevenueLabels)),
         datasets: [{ label: 'Revenue', data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.RevenueValues)), backgroundColor: 'rgba(232,93,4,0.12)', borderColor: 'rgba(232,93,4,1)', fill:true, tension:0.25, pointRadius:2 }]
         },
-        options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{grid:{display:false}}, y:{beginAtZero:true}} }
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return Math.round(context.parsed.y) + ' VND';
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: { grid: { display: false } },
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return value + ' VND';
+                        }
+                    }
+                }
+            }
+        }
         });
         });
 

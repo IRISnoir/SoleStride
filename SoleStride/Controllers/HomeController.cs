@@ -14,6 +14,49 @@ namespace SoleStride.Controllers
             _context = context;
         }
 
+
+        private async Task<List<HomeProductViewModel>> BuildHomeProductsAsync(
+            List<Shoes> shoes)
+        {
+            if (shoes.Count == 0)
+                return new List<HomeProductViewModel>();
+
+            // Lấy ID của tất cả sản phẩm
+            var productIds = shoes.Select(s => s.ProductId).ToList();
+
+            // Thống kê tồn kho của tất cả sản phẩm trong một truy vấn
+            var stockCounts = await _context.ShoeStocks
+                .Where(s => productIds.Contains(s.ProductId))
+                .GroupBy(s => s.ProductId)
+                .Select(g => new
+                {
+                    ProductId = g.Key,
+
+                    QuantityAvailable = g.Count(s =>
+                        s.Status == ShoeStock.InventoryStatus.Available),
+
+                    QuantitySold = g.Count(s =>
+                        s.Status == ShoeStock.InventoryStatus.Sold)
+                })
+                .ToDictionaryAsync(x => x.ProductId);
+
+            // Ghép dữ liệu tồn kho với sản phẩm
+            var homeProducts = shoes.Select(shoe =>
+            {
+                stockCounts.TryGetValue(shoe.ProductId, out var stock);
+
+                return new HomeProductViewModel
+                {
+                    Shoes = shoe,
+                    QuantityAvailable = stock?.QuantityAvailable ?? 0,
+                    QuantitySold = stock?.QuantitySold ?? 0
+                };
+            }).ToList();
+
+            return homeProducts;
+        }
+
+
         public async Task<IActionResult> Index(
             string? categoryId,
             string? gender,
@@ -76,23 +119,8 @@ namespace SoleStride.Controllers
             ViewBag.OnSale = onSale;
             ViewBag.SortBy = sortBy;
 
-            // Create view models with stock data for each shoe
-            var homeProducts = new List<HomeProductViewModel>();
-            foreach (var shoe in shoes)
-            {
-                var quantityAvailable = await _context.ShoeStocks
-                    .CountAsync(s => s.ProductId == shoe.ProductId && s.Status == ShoeStock.InventoryStatus.Available);
-
-                var quantitySold = await _context.ShoeStocks
-                    .CountAsync(s => s.ProductId == shoe.ProductId && s.Status == ShoeStock.InventoryStatus.Sold);
-
-                homeProducts.Add(new HomeProductViewModel
-                {
-                    Shoes = shoe,
-                    QuantityAvailable = quantityAvailable,
-                    QuantitySold = quantitySold
-                });
-            }
+            // Create view models with stock data for each shoe           
+            var homeProducts = await BuildHomeProductsAsync(shoes);
 
             var currentRole = HttpContext.Session.GetString("Role");
             if (currentRole == "Admin" || currentRole == "Staff")
@@ -131,23 +159,8 @@ namespace SoleStride.Controllers
                     || s.Material.Contains(query))
                 .OrderBy(s => s.ShoesName)
                 .ToListAsync();
-
-            var homeProducts = new List<HomeProductViewModel>();
-            foreach (var shoe in shoes)
-            {
-                var quantityAvailable = await _context.ShoeStocks
-                    .CountAsync(s => s.ProductId == shoe.ProductId && s.Status == ShoeStock.InventoryStatus.Available);
-
-                var quantitySold = await _context.ShoeStocks
-                    .CountAsync(s => s.ProductId == shoe.ProductId && s.Status == ShoeStock.InventoryStatus.Sold);
-
-                homeProducts.Add(new HomeProductViewModel
-                {
-                    Shoes = shoe,
-                    QuantityAvailable = quantityAvailable,
-                    QuantitySold = quantitySold
-                });
-            }
+           
+            var homeProducts = await BuildHomeProductsAsync(shoes);
 
             ViewBag.Query = query;
             return View(homeProducts);
