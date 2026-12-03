@@ -87,10 +87,21 @@
                     <label asp-for="Material" class="form-label-custom"></label>
                     <input asp-for="Material" class="form-control form-control-custom" />
                     <span asp-validation-for="Material" class="text-danger-custom"></span>
-                </div>
+                </div>               
                 <div class="mb-3">
-                    <label asp-for="Price" class="form-label-custom"></label>
-                    <input asp-for="Price" class="form-control form-control-custom" />
+                    <label asp-for="Price" class="form-label-custom">Price (VND)</label>
+                    <div class="input-group">
+                        <input asp-for="Price"
+                               type="number"
+                               min="1"
+                               step="1"
+                               class="form-control form-control-custom"
+                               placeholder="Ví dụ: 2000000" />
+                        <span class="input-group-text"
+                              style="border-radius:0 10px 10px 0; border:1px solid #e9ecef; background:#f8f9fa;">
+                            VND
+                        </span>
+                    </div>
                     <span asp-validation-for="Price" class="text-danger-custom"></span>
                 </div>
             </div>

@@ -33,18 +33,18 @@
                 <div class="row g-3 mb-3">
                     <div class="col-md-6">
                         <label class="form-label-custom">Recipient Full Name</label>
-                        <input name="recipientName" value="@Model.RecipientName" class="form-control-custom" required />
+                        <input name="recipientName" value="@Model.RecipientName" class="form-control-custom" placeholder="Ví dụ: Nguyễn Văn An" required />
                     </div>
 
                     <div class="col-md-6">
                         <label class="form-label-custom">Phone Number</label>
-                        <input name="phone" value="@Model.Phone" class="form-control-custom" required />
+                        <input name="phone" value="@Model.Phone" class="form-control-custom" placeholder="Ví dụ: 0912345678" required />
                     </div>
                 </div>
 
                 <div class="mb-3">
                     <label class="form-label-custom">Street Address & Apartment / Suite</label>
-                    <textarea name="addressLine" class="form-control-custom" rows="3" required>@Model.AddressLine</textarea>
+                    <textarea name="addressLine" class="form-control-custom" rows="3" placeholder="Ví dụ: Số nhà, tên đường, phường/xã, tỉnh/thành phố..." required>@Model.AddressLine</textarea>
                 </div>
 
                 <div class="form-check mb-4">

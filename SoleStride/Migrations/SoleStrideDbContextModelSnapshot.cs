@@ -54,7 +54,7 @@ namespace SoleStride.Migrations
 
                     b.HasKey("AddressId");
 
-                    b.ToTable("Addresses");
+                    b.ToTable("Addresses", (string)null);
                 });
 
             modelBuilder.Entity("SoleStride.Models.Category", b =>
@@ -70,7 +70,7 @@ namespace SoleStride.Migrations
 
                     b.HasKey("CategoryId");
 
-                    b.ToTable("Category");
+                    b.ToTable("Category", (string)null);
                 });
 
             modelBuilder.Entity("SoleStride.Models.Order", b =>
@@ -87,6 +87,23 @@ namespace SoleStride.Migrations
 
                     b.Property<DateTime>("OrderDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("PaymentDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PaymentMethod")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("PaymentStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("PaymentTransactionNo")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("Phone")
                         .HasMaxLength(20)
@@ -115,7 +132,7 @@ namespace SoleStride.Migrations
 
                     b.HasKey("OrderId");
 
-                    b.ToTable("Orders");
+                    b.ToTable("Orders", (string)null);
                 });
 
             modelBuilder.Entity("SoleStride.Models.OrderDetail", b =>
@@ -144,7 +161,7 @@ namespace SoleStride.Migrations
 
                     b.HasIndex("ProductId");
 
-                    b.ToTable("OrderDetails");
+                    b.ToTable("OrderDetails", (string)null);
                 });
 
             modelBuilder.Entity("SoleStride.Models.OrderStock", b =>
@@ -167,7 +184,7 @@ namespace SoleStride.Migrations
 
                     b.HasIndex("StockId");
 
-                    b.ToTable("OrderStocks");
+                    b.ToTable("OrderStocks", (string)null);
                 });
 
             modelBuilder.Entity("SoleStride.Models.ProductReview", b =>
@@ -226,7 +243,7 @@ namespace SoleStride.Migrations
 
                     b.HasIndex("Username");
 
-                    b.ToTable("ProductReviews");
+                    b.ToTable("ProductReviews", (string)null);
                 });
 
             modelBuilder.Entity("SoleStride.Models.ShoeStock", b =>
@@ -246,6 +263,9 @@ namespace SoleStride.Migrations
                     b.Property<DateTime?>("PurchaseDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("ReservedUntil")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
@@ -253,7 +273,7 @@ namespace SoleStride.Migrations
 
                     b.HasIndex("ProductId");
 
-                    b.ToTable("ShoeStocks");
+                    b.ToTable("ShoeStocks", (string)null);
                 });
 
             modelBuilder.Entity("SoleStride.Models.Shoes", b =>
@@ -306,7 +326,7 @@ namespace SoleStride.Migrations
 
                     b.HasIndex("CategoryId");
 
-                    b.ToTable("Shoes");
+                    b.ToTable("Shoes", (string)null);
                 });
 
             modelBuilder.Entity("SoleStride.Models.Store", b =>
@@ -344,7 +364,7 @@ namespace SoleStride.Migrations
 
                     b.HasKey("StoreId");
 
-                    b.ToTable("Stores");
+                    b.ToTable("Stores", (string)null);
                 });
 
             modelBuilder.Entity("SoleStride.Models.User", b =>
@@ -386,7 +406,7 @@ namespace SoleStride.Migrations
 
                     b.HasKey("Username");
 
-                    b.ToTable("Users");
+                    b.ToTable("Users", (string)null);
                 });
 
             modelBuilder.Entity("SoleStride.Models.OrderDetail", b =>

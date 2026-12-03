@@ -4,6 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>45c8e347-15b6-474b-bfe9-5e30dd485b76</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
@@ -18,7 +19,6 @@
 
   <ItemGroup>
     <Folder Include="Hubs\" />
-    <Folder Include="Services\" />
     <Folder Include="Views\Category\" />
     <Folder Include="wwwroot\avatars\" />
     <Folder Include="wwwroot\images\" />

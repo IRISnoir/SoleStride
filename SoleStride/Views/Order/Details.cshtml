@@ -1,4 +1,5 @@
 @model SoleStride.Models.Order
+@using SoleStride.Helpers
 
 @{
     ViewData["Title"] = $"Order #{Model.OrderId}";
@@ -12,6 +13,24 @@
         "Cancelled" => "bg-danger text-white",
         _ => "bg-warning text-dark"
     };
+    var paymentBadgeClass = Model.PaymentStatus switch
+    {
+        "Paid" => "bg-success text-white",
+        "Pending" => "bg-warning text-dark",
+        "Failed" => "bg-danger text-white",
+        "Unpaid" => "bg-secondary text-white",
+        "Expired" => "bg-secondary text-white",
+        _ => "bg-light text-dark"
+    };
+
+    var paymentStatusText = Model.PaymentStatus switch
+    {
+        "Paid" => "Paid",
+        "Pending" => "Waiting for payment confirmation",
+        "Failed" => "Payment failed",
+        "Unpaid" => "Unpaid",
+        _ => Model.PaymentStatus
+    };
 }
 
 <div class="mb-4">
@@ -24,7 +43,7 @@
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
         <div>
             <h1 class="h2 fw-bold mb-1">Order #@Model.OrderId</h1>
-            <span class="text-muted small">Placed on @Model.OrderDate.ToString("MMMM dd, yyyy HH:mm")</span>
+            <span class="text-muted small">Placed on @DateTimeHelper.ToVietnamTime(Model.OrderDate)?.ToString("dd/MM/yyyy HH:mm")</span>
         </div>
         <span class="badge @badgeClass px-3 py-2" style="font-size:0.88rem; border-radius:var(--radius-full);">
             Status: @Model.Status
@@ -39,6 +58,19 @@
             <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0m-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"/>
         </svg>
         <div>@TempData["OrderSuccess"]</div>
+    </div>
+}
+@if (TempData["OrderError"] != null)
+{
+    <div class="alert alert-danger mb-4" role="alert">
+        @TempData["OrderError"]
+    </div>
+}
+@if (TempData["PaymentMessage"] != null)
+{
+    <div class="alert alert-info mb-4" role="alert"
+         style="border-radius:var(--radius-md);">
+        @TempData["PaymentMessage"]
     </div>
 }
 
@@ -79,9 +111,9 @@
                                         </div>
                                     </div>
                                 </td>
-                                <td>$@detail.Price.ToString("F2")</td>
+                                <td>@detail.Price.ToString("0") VND</td>
                                 <td>@detail.Quantity</td>
-                                <td class="text-end fw-bold text-dark">$@((detail.Price * detail.Quantity).ToString("F2"))</td>
+                                <td class="text-end fw-bold text-dark">@((detail.Price * detail.Quantity).ToString("0")) VND</td>
                             </tr>
                         }
                     </tbody>
@@ -89,14 +121,99 @@
             </div>
 
             <div class="d-flex justify-content-between align-items-center pt-3 mt-3 border-top">
-                <span class="text-muted">Total Paid</span>
-                <span class="h4 fw-bold mb-0 text-dark" style="color:var(--accent) !important;">$@Model.TotalAmount.ToString("F2")</span>
+                <span class="text-muted">Order Total</span>
+                <span class="h4 fw-bold mb-0 text-dark" style="color:var(--accent) !important;">@Model.TotalAmount.ToString("0") VND</span>
             </div>
         </div>
     </div>
 
     <!-- Right Column: Shipping & Receiver Info -->
-    <div class="col-lg-4">
+    <div class="col-lg-4">        
+        <div class="card-custom p-4 mb-4">
+            <h3 class="h6 fw-bold mb-3 pb-2 border-bottom">
+                Payment Information
+            </h3>
+
+            <div class="mb-3">
+                <span class="text-muted small d-block">Payment Method</span>
+                <span class="fw-bold text-dark">
+                    @(Model.PaymentMethod == "VNPay"
+                        ? "VNPay"
+                        : "Cash on Delivery (COD)")
+                </span>
+            </div>
+
+            <div class="mb-3">
+                <span class="text-muted small d-block">Payment Status</span>
+                <span class="badge @paymentBadgeClass px-3 py-2"
+                      style="border-radius:var(--radius-full);">
+                    @paymentStatusText
+                </span>
+            </div>
+
+            @if (ViewBag.CanContinuePayment == true)
+            {
+                <div class="mt-3 p-3 rounded"
+                     style="background:var(--bg-subtle); border:1px solid var(--border);">
+
+                    <div class="fw-semibold mb-1">
+                        <i class="bi bi-clock-history me-1"></i>
+                        Reservation time remaining
+                    </div>
+
+                    <div id="reservationCountdown"
+                         class="fs-3 fw-bold text-warning"
+                         data-expiry-utc="@ViewBag.ReservedUntilUtcText">
+                        --:--
+                    </div>
+
+                    <p class="text-muted small mb-3">
+                        Complete your payment before the reservation expires.
+                    </p>
+
+                    <form asp-controller="Checkout"
+                          asp-action="ContinuePayment"
+                          method="post">
+                        @Html.AntiForgeryToken()
+
+                        <input type="hidden"
+                               name="orderId"
+                               value="@Model.OrderId" />
+
+                        <button type="submit"
+                                id="continuePaymentButton"
+                                class="btn-brand w-100 justify-content-center">
+                            <i class="bi bi-credit-card me-2"></i>
+                            Continue Payment
+                        </button>
+                    </form>
+                </div>
+            }
+
+            @if (!string.IsNullOrEmpty(Model.PaymentTransactionNo))
+            {
+                <div class="mb-3">
+                    <span class="text-muted small d-block">
+                        Transaction Number
+                    </span>
+                    <span class="fw-bold text-dark">
+                        @Model.PaymentTransactionNo
+                    </span>
+                </div>
+            }
+
+            @if (Model.PaymentDate.HasValue)
+            {
+                <div>
+                    <span class="text-muted small d-block">
+                        Payment Date
+                    </span>
+                    <span class="fw-bold text-dark">
+                        @DateTimeHelper.ToVietnamTime(Model.PaymentDate)?.ToString("dd/MM/yyyy HH:mm")
+                    </span>
+                </div>
+            }
+        </div>
         <div class="card-custom p-4 mb-4">
             <h3 class="h6 fw-bold mb-3 pb-2 border-bottom">Delivery Information</h3>
 
@@ -133,6 +250,7 @@
             <div class="card-custom p-4">
                 <h3 class="h6 fw-bold mb-2">Staff Status Management</h3>
                 <form asp-action="UpdateStatus" method="post">
+                    @Html.AntiForgeryToken()
                     <input type="hidden" name="orderId" value="@Model.OrderId" />
                     <div class="mb-3">
                         <select name="status" class="form-select-custom">
@@ -157,6 +275,7 @@
                     <h3 class="h6 fw-bold mb-2">Order Options</h3>
                     <p class="text-muted small mb-3">If you need to cancel this order, you can do so before it enters shipping.</p>
                     <form asp-action="CancelOrder" method="post" onsubmit="return confirm('Are you sure you want to cancel this order?');">
+                        @Html.AntiForgeryToken()
                         <input type="hidden" name="orderId" value="@Model.OrderId" />
                         <button type="submit" class="btn btn-outline-danger w-100">Cancel Order</button>
                     </form>
@@ -171,3 +290,62 @@
         </div>
     </div>
 </div>
+
+
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const countdown = document.getElementById("reservationCountdown");
+
+            if (!countdown) return;
+
+            // Lấy khu vực chứa bộ đếm và nút thanh toán.
+            const reservationBox = countdown.closest(".mt-3.p-3.rounded");
+
+            const expiryText = countdown.dataset.expiryUtc;
+            const expiryTime = new Date(expiryText).getTime();
+
+            function hideExpiredReservation() {
+                if (reservationBox) {
+                    reservationBox.style.display = "none";
+                }
+            }
+
+            function updateCountdown() {
+                const remaining = expiryTime - Date.now();
+
+                // Khi hết thời gian: ẩn toàn bộ khu vực giữ hàng.
+                if (remaining <= 0) {
+                    hideExpiredReservation();
+                    // Chờ Background Service cập nhật database,
+                    // sau đó tải lại trang để lấy trạng thái mới nhất.
+                    setTimeout(function () {
+                        window.location.reload();
+                    }, 100);
+                    return;
+                }
+
+                const totalSeconds = Math.floor(remaining / 1000);
+                const minutes = Math.floor(totalSeconds / 60);
+                const seconds = totalSeconds % 60;
+
+                countdown.textContent =
+                    String(minutes).padStart(2, "0") + ":" +
+                    String(seconds).padStart(2, "0");
+
+                setTimeout(updateCountdown, 1000);
+            }
+
+            // Không hiển thị nút thanh toán nếu thời gian không hợp lệ.
+            if (Number.isNaN(expiryTime)) {
+                hideExpiredReservation();
+                return;
+            }
+
+            // Nếu tải lại trang mà thời gian đã hết,
+            // khu vực thanh toán cũng sẽ được ẩn ngay.
+            updateCountdown();
+        });
+    </script>
+}
