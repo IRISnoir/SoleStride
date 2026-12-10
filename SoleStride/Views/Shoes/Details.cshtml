@@ -252,6 +252,14 @@
                             <i class="bi bi-chevron-down ms-1 preview-chevron"></i>
                         </button>
 
+                        <!-- Copy Link Button -->
+                        <button type="button"
+                                class="btn btn-sm btn-outline-secondary rounded-pill"
+                                onclick="copyProductLink()">
+                            <i class="bi bi-link-45deg me-1"></i>
+                            Copy Link
+                        </button>
+
                     </div>
 
                     <!-- Collapsible Preview -->
@@ -297,6 +305,61 @@
                 </div>
 
                 <script defer src="https://static.addtoany.com/menu/page.js"></script>
+
+                <script>
+                    async function copyProductLink(button) {
+                        const currentUrl = window.location.href;
+
+                        try {
+                            await navigator.clipboard.writeText(currentUrl);
+                            showShareToast("Link copied successfully!", "success");
+                        } catch (error) {
+                            const textArea = document.createElement("textarea");
+                            textArea.value = currentUrl;
+                            textArea.style.position = "fixed";
+                            textArea.style.opacity = "0";
+
+                            document.body.appendChild(textArea);
+                            textArea.select();
+
+                            const copied = document.execCommand("copy");
+                            textArea.remove();
+
+                            if (copied) {
+                                showShareToast("Link copied successfully!", "success");
+                            } else {
+                                showShareToast("Unable to copy link!", "error");
+                            }
+                        }
+                    }
+
+                    function showShareToast(message, type) {
+                        const toast = document.getElementById("shareToast");
+                        const toastMessage = document.getElementById("shareToastMessage");
+                        const toastIcon = document.getElementById("shareToastIcon");
+
+                        toastMessage.textContent = message;
+
+                        if (type === "success") {
+                            toastIcon.className = "bi bi-check-circle-fill";
+                            toast.classList.remove("share-toast-error");
+                            toast.classList.add("share-toast-success");
+                        } else {
+                            toastIcon.className = "bi bi-exclamation-circle-fill";
+                            toast.classList.remove("share-toast-success");
+                            toast.classList.add("share-toast-error");
+                        }
+
+                        toast.classList.add("show");
+
+                        clearTimeout(window.shareToastTimer);
+
+                        window.shareToastTimer = setTimeout(() => {
+                            toast.classList.remove("show");
+                        }, 2500);
+                    }
+                </script>
+
 
                 <!-- Admin Action Options -->
                 @if (userRole == "Staff" || userRole == "Admin")
@@ -867,6 +930,27 @@
             </div>
         </div>
     }
+</div>
+
+
+<!-- SHARE TOAST -->
+<div id="shareToast" class="share-toast">
+    <div class="share-toast-icon">
+        <i id="shareToastIcon" class="bi bi-check-circle-fill"></i>
+    </div>
+
+    <div class="share-toast-content">
+        <div class="share-toast-title">SoleStride</div>
+        <div id="shareToastMessage" class="share-toast-message">
+            Link copied successfully!
+        </div>
+    </div>
+
+    <button type="button"
+            class="share-toast-close"
+            onclick="document.getElementById('shareToast').classList.remove('show')">
+        <i class="bi bi-x-lg"></i>
+    </button>
 </div>
 
 @section Scripts {
