@@ -104,7 +104,7 @@
                                             <div style="width:48px;height:48px;background:var(--bg-subtle);border-radius:8px;"></div>
                                         }
                                         <div>
-                                            <a asp-controller="Shoes" asp-action="Details" asp-route-id="@detail.Product.ProductId" class="fw-bold text-dark text-decoration-none">
+                                            <a asp-controller="Shoes" asp-action="DetailsBySlug" asp-route-slug="@detail.Product.Slug" class="fw-bold text-dark text-decoration-none">
                                                 @detail.Product.ShoesName
                                             </a>
                                             <div class="text-muted small">Category: @detail.Product.CategoryId</div>

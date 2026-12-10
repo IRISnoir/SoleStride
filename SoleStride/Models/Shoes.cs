@@ -13,6 +13,9 @@ namespace SoleStride.Models
         [Required]
         [StringLength(100)]
         public string ShoesName { get; set; }
+        
+        [StringLength(250)]
+        public string? Slug { get; set; }
 
         [StringLength(20)]
         public string? SkuId { get; set; }
