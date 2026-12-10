@@ -3336,8 +3336,68 @@ img {
     transition: 0.25s;
 }
 
-    .messenger-float:hover {
-        background: #006AFF;
-        color: white;
-        transform: scale(1.1);
+.messenger-float:hover {
+    background: #006AFF;
+    color: white;
+    transform: scale(1.1);
+}
+
+/* Share Preview */
+.share-preview-card {
+    max-width: 380px;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #fff;
+    animation: previewFadeIn 0.25s ease;
+}
+
+.share-preview-image {
+    width: 100%;
+    height: 180px;
+    object-fit: contain;
+    background: #f8f9fa;
+    display: block;
+}
+
+.share-preview-title {
+    font-size: 15px;
+    color: #172033;
+}
+
+.share-preview-description {
+    font-size: 12px;
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.share-preview-url {
+    font-size: 11px;
+    color: #64748b;
+    overflow-wrap: anywhere;
+}
+
+/* Chevron animation */
+.preview-chevron {
+    display: inline-block;
+    transition: transform 0.25s ease;
+}
+
+button[aria-expanded="true"] .preview-chevron {
+    transform: rotate(180deg);
+}
+
+@keyframes previewFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-5px);
     }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
