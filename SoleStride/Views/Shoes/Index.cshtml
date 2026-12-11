@@ -136,7 +136,7 @@ else
                 : item.Price;
 
             <div class="col">
-                <div class="product-card" data-details-url="@Url.Action("Details", "Shoes", new { id = item.ProductId })">
+                <div class="product-card" data-details-url="@Url.Action("DetailsBySlug", "Shoes", new { slug = item.Slug })">
                     <div class="card-img-wrapper">
                         @if (!string.IsNullOrEmpty(item.ImageUrl))
                         {

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Hosting;
 using SoleStride.Models;
+using SoleStride.Helpers;
 
 public class ShoesController : Controller
 {
@@ -21,6 +22,31 @@ public class ShoesController : Controller
     private bool IsStaff()
     {
         return HttpContext.Session.GetString("Role") == "Staff";
+    }
+
+    // Tạo Slug duy nhất, tự thêm -2, -3... nếu bị trùng
+    private async Task<string> GenerateUniqueSlugAsync(
+        string shoesName,
+        Guid? excludeProductId = null)
+    {
+        string baseSlug = SlugHelper.ToSlug(shoesName);
+
+        if (string.IsNullOrWhiteSpace(baseSlug))
+            baseSlug = "giay";
+
+        string uniqueSlug = baseSlug;
+        int count = 2;
+
+        while (await _context.Shoes.AnyAsync(s =>
+            s.Slug == uniqueSlug &&
+            (!excludeProductId.HasValue ||
+             s.ProductId != excludeProductId.Value)))
+        {
+            uniqueSlug = $"{baseSlug}-{count}";
+            count++;
+        }
+
+        return uniqueSlug;
     }
 
     // GET: SHOESS
@@ -96,6 +122,31 @@ public class ShoesController : Controller
         }
 
         return View(shoes);
+    }
+
+    // GET: /nike-air-max-270
+    [HttpGet("/giay/{slug}")]
+    public async Task<IActionResult> DetailsBySlug(string slug)
+    {
+        if (string.IsNullOrWhiteSpace(slug))
+            return NotFound();
+
+        var shoes = await _context.Shoes
+            .FirstOrDefaultAsync(s => s.Slug == slug);
+
+        if (shoes == null)
+            return NotFound();
+
+        // Gọi lại logic Details hiện tại
+        var result = await Details(shoes.ProductId);
+
+        // Sử dụng View Details.cshtml thay vì DetailsBySlug.cshtml
+        if (result is ViewResult viewResult)
+        {
+            viewResult.ViewName = "Details";
+        }
+
+        return result;
     }
 
     // GET: SHOESS/Details/5
@@ -190,7 +241,7 @@ public class ShoesController : Controller
         return View(shoes);
     }
 
-    // GET: SHOESS/Create
+    // GET: SHOESưS/Create
     public IActionResult Create()
     {
         if (!IsAdmin() && !IsStaff())
@@ -210,6 +261,7 @@ public class ShoesController : Controller
             return RedirectToAction("Login", "Account", new { returnUrl = Request.Path + Request.QueryString });
         if (ModelState.IsValid)
         {
+            shoes.Slug = await GenerateUniqueSlugAsync(shoes.ShoesName);
             var colorCode = string.IsNullOrWhiteSpace(shoes.ShoesColor) ? "XXX" : shoes.ShoesColor.Substring(0, Math.Min(3, shoes.ShoesColor.Length)).ToUpper();
             shoes.SkuId = $"{shoes.CategoryId}-{shoes.ShoesGender.ToString().Substring(0, 1)}-{shoes.ShoesSize}-{colorCode}";
 
@@ -299,6 +351,15 @@ public class ShoesController : Controller
             existingShoes.ImageUrl = "/images/" + uniqueFileName;
         }
 
+        // Cập nhật Slug nếu tên sản phẩm thay đổi hoặc Slug chưa có
+        if (existingShoes.ShoesName != shoes.ShoesName ||
+            string.IsNullOrWhiteSpace(existingShoes.Slug))
+        {
+            existingShoes.Slug = await GenerateUniqueSlugAsync(
+                shoes.ShoesName,
+                existingShoes.ProductId);
+        }
+
         existingShoes.ShoesName = shoes.ShoesName;
         existingShoes.SkuId = shoes.SkuId;
         existingShoes.CategoryId = shoes.CategoryId;
@@ -327,6 +388,7 @@ public class ShoesController : Controller
         }
         return RedirectToAction(nameof(Index));
     }
+
 
     // GET: SHOESS/Delete/5
     public async Task<IActionResult> Delete(System.Guid? id)

@@ -3336,8 +3336,158 @@ img {
     transition: 0.25s;
 }
 
-    .messenger-float:hover {
-        background: #006AFF;
-        color: white;
-        transform: scale(1.1);
+.messenger-float:hover {
+    background: #006AFF;
+    color: white;
+    transform: scale(1.1);
+}
+
+/* Share Preview */
+.share-preview-card {
+    max-width: 380px;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #fff;
+    animation: previewFadeIn 0.25s ease;
+}
+
+.share-preview-image {
+    width: 100%;
+    height: 180px;
+    object-fit: contain;
+    background: #f8f9fa;
+    display: block;
+}
+
+.share-preview-title {
+    font-size: 15px;
+    color: #172033;
+}
+
+.share-preview-description {
+    font-size: 12px;
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.share-preview-url {
+    font-size: 11px;
+    color: #64748b;
+    overflow-wrap: anywhere;
+}
+
+/* Chevron animation */
+.preview-chevron {
+    display: inline-block;
+    transition: transform 0.25s ease;
+}
+
+button[aria-expanded="true"] .preview-chevron {
+    transform: rotate(180deg);
+}
+
+@keyframes previewFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-5px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+
+/* ================================
+   SOLESTRIDE SHARE TOAST
+================================ */
+
+.share-toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translate(-50%, -120px);
+    z-index: 99999;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 300px;
+    max-width: calc(100% - 30px);
+    padding: 13px 16px;
+    background: #ffffff;
+    border: 1px solid #ffe0d2;
+    border-radius: 14px;
+    box-shadow: 0 10px 35px rgba(30, 41, 59, 0.15);
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.35s ease;
+}
+
+    .share-toast.show {
+        transform: translate(-50%, 0);
+        opacity: 1;
+        visibility: visible;
+    }
+
+.share-toast-icon {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #fff0e9;
+    color: #ff6538;
+    font-size: 19px;
+}
+
+.share-toast-content {
+    flex: 1;
+}
+
+.share-toast-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #172033;
+}
+
+.share-toast-message {
+    font-size: 13px;
+    color: #64748b;
+    margin-top: 2px;
+}
+
+.share-toast-close {
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 5px;
+}
+
+    .share-toast-close:hover {
+        color: #ff6538;
+    }
+
+/* Success */
+.share-toast-success .share-toast-icon {
+    background: #fff0e9;
+    color: #ff6538;
+}
+
+/* Error */
+.share-toast-error {
+    border-color: #fecaca;
+}
+
+    .share-toast-error .share-toast-icon {
+        background: #fef2f2;
+        color: #dc2626;
     }

@@ -21,5 +21,18 @@ namespace SoleStride.Models
         // Product Reviews
         public DbSet<ProductReview> ProductReviews { get; set; }
         public DbSet<Store> Stores { get; set; }
+
+        // Configure Database Constraints and Indexes
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+
+            // Unique Index cho Slug của sản phẩm
+            // Cho phép nhiều sản phẩm có Slug = NULL
+            modelBuilder.Entity<Shoes>()
+                .HasIndex(s => s.Slug)
+                .IsUnique()
+                .HasFilter("[Slug] IS NOT NULL");
+        }
     }
 }
