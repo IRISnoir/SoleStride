@@ -18,6 +18,38 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
+        // 4. Footer Map - Handle Leaflet Tile Accessibility
+    const footerMap = document.getElementById('footerStoreMap');
+
+    if (footerMap) {
+        function updateMapTileAccessibility() {
+            footerMap.querySelectorAll('.leaflet-tile').forEach(function (tile) {
+                // Map tiles are decorative image fragments
+                tile.setAttribute('alt', ' "=" ');
+                tile.setAttribute('role', 'presentation');
+                tile.setAttribute('aria-hidden', 'true');
+            });
+            // Leaflet marker shadow (decorative)
+            footerMap.querySelectorAll('.leaflet-marker-shadow').forEach(function (shadow) {
+                shadow.setAttribute('alt', ' "=" ');
+                shadow.setAttribute('role', 'presentation');
+                shadow.setAttribute('aria-hidden', 'true');
+    });
+        }
+
+        // Observe dynamically generated Leaflet tiles
+        const mapObserver = new MutationObserver(function () {
+            updateMapTileAccessibility();
+        });
+
+        mapObserver.observe(footerMap, {
+            childList: true,
+            subtree: true
+        });
+
+        updateMapTileAccessibility();
+    }
+
     // 2. Quantity Stepper Controls
     document.querySelectorAll('.qty-step-btn').forEach(function (btn) {
         btn.addEventListener('click', function () {

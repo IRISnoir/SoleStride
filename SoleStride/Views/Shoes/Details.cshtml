@@ -63,6 +63,20 @@
         <meta property="product:price:amount" content="@salePrice.ToString("0", System.Globalization.CultureInfo.InvariantCulture)" />
         <meta property="product:price:currency" content="VND" />
         <meta name="description" content="@ogDescription" />
+        <!-- TWITTER CARD -->
+        <meta name="twitter:card" content="summary_large_image" />
+
+        <meta name="twitter:title"
+              content="@ViewData["Title"] - SoleStride" />
+
+        <meta name="twitter:description"
+              content="Discover premium footwear at SoleStride. Find your perfect style." />
+
+        <meta name="twitter:image"
+              content="https://solestride-001-site1.gtempurl.com/images/solestride-og.jpg" />
+
+        <meta name="twitter:url"
+              content="@($"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.Path}")" />
         <link rel="canonical" href="@ogPageUrl" />
 }
 

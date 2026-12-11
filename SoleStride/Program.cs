@@ -107,6 +107,10 @@ app.UseHttpsRedirection();
 // Đặt sau Rate Limiting để các request tài nguyên tĩnh cũng chịu giới hạn
 // (xem phần lưu ý bên dưới)
 
+// 7. Phục vụ các file tĩnh sau khi đã kiểm tra Rate Limiting
+app.UseStaticFiles();
+
+
 // 5. Định tuyến request đến Controller và Action tương ứng
 app.UseRouting();
 
@@ -115,8 +119,6 @@ app.UseRouting();
 // Request vượt giới hạn sẽ nhận HTTP 429 (Too Many Requests)
 app.UseRateLimiter();
 
-// 7. Phục vụ các file tĩnh sau khi đã kiểm tra Rate Limiting
-app.UseStaticFiles();
 
 // 8. Kích hoạt Session để lưu trữ dữ liệu phiên người dùng
 app.UseSession();
