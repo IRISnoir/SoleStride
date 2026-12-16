@@ -54,7 +54,7 @@ namespace SoleStride.Migrations
 
                     b.HasKey("AddressId");
 
-                    b.ToTable("Addresses", (string)null);
+                    b.ToTable("Addresses");
                 });
 
             modelBuilder.Entity("SoleStride.Models.Category", b =>
@@ -70,7 +70,7 @@ namespace SoleStride.Migrations
 
                     b.HasKey("CategoryId");
 
-                    b.ToTable("Category", (string)null);
+                    b.ToTable("Category");
                 });
 
             modelBuilder.Entity("SoleStride.Models.Order", b =>
@@ -87,6 +87,10 @@ namespace SoleStride.Migrations
 
                     b.Property<DateTime>("OrderDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("PayPalOrderId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<DateTime?>("PaymentDate")
                         .HasColumnType("datetime2");
@@ -132,7 +136,7 @@ namespace SoleStride.Migrations
 
                     b.HasKey("OrderId");
 
-                    b.ToTable("Orders", (string)null);
+                    b.ToTable("Orders");
                 });
 
             modelBuilder.Entity("SoleStride.Models.OrderDetail", b =>
@@ -161,7 +165,7 @@ namespace SoleStride.Migrations
 
                     b.HasIndex("ProductId");
 
-                    b.ToTable("OrderDetails", (string)null);
+                    b.ToTable("OrderDetails");
                 });
 
             modelBuilder.Entity("SoleStride.Models.OrderStock", b =>
@@ -184,7 +188,7 @@ namespace SoleStride.Migrations
 
                     b.HasIndex("StockId");
 
-                    b.ToTable("OrderStocks", (string)null);
+                    b.ToTable("OrderStocks");
                 });
 
             modelBuilder.Entity("SoleStride.Models.ProductReview", b =>
@@ -243,7 +247,7 @@ namespace SoleStride.Migrations
 
                     b.HasIndex("Username");
 
-                    b.ToTable("ProductReviews", (string)null);
+                    b.ToTable("ProductReviews");
                 });
 
             modelBuilder.Entity("SoleStride.Models.ShoeStock", b =>
@@ -273,7 +277,7 @@ namespace SoleStride.Migrations
 
                     b.HasIndex("ProductId");
 
-                    b.ToTable("ShoeStocks", (string)null);
+                    b.ToTable("ShoeStocks");
                 });
 
             modelBuilder.Entity("SoleStride.Models.Shoes", b =>
@@ -334,7 +338,7 @@ namespace SoleStride.Migrations
                         .IsUnique()
                         .HasFilter("[Slug] IS NOT NULL");
 
-                    b.ToTable("Shoes", (string)null);
+                    b.ToTable("Shoes");
                 });
 
             modelBuilder.Entity("SoleStride.Models.Store", b =>
@@ -372,7 +376,7 @@ namespace SoleStride.Migrations
 
                     b.HasKey("StoreId");
 
-                    b.ToTable("Stores", (string)null);
+                    b.ToTable("Stores");
                 });
 
             modelBuilder.Entity("SoleStride.Models.User", b =>
@@ -414,7 +418,7 @@ namespace SoleStride.Migrations
 
                     b.HasKey("Username");
 
-                    b.ToTable("Users", (string)null);
+                    b.ToTable("Users");
                 });
 
             modelBuilder.Entity("SoleStride.Models.OrderDetail", b =>

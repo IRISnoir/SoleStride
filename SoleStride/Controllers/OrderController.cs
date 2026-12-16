@@ -40,6 +40,7 @@ public class OrderController : Controller
     }
 
 
+
     [HttpGet]
     public async Task<IActionResult> Details(int? id)
     {
@@ -81,24 +82,29 @@ public class OrderController : Controller
             .Select(os => os.ShoeStock!.ReservedUntil!.Value)
             .ToList();
 
+        // Kiểm tra toàn bộ sản phẩm vẫn còn được giữ hợp lệ.
         bool reservationValid =
             expectedStockCount > 0 &&
             orderStocks.Count == expectedStockCount &&
             orderStocks.All(os =>
                 os.ShoeStock != null &&
-                os.ShoeStock.Status == ShoeStock.InventoryStatus.Reserved &&
+                os.ShoeStock.Status ==
+                    ShoeStock.InventoryStatus.Reserved &&
                 os.ShoeStock.ReservedUntil.HasValue &&
                 os.ShoeStock.ReservedUntil.Value > now);
 
+        // Hỗ trợ cả VNPay và PayPal.
         bool canContinuePayment =
             order.Username == username &&
-            order.PaymentMethod == "VNPay" &&
+            (order.PaymentMethod == "VNPay" ||
+             order.PaymentMethod == "PayPal") &&
             order.Status == "Pending" &&
             order.PaymentStatus == "Pending" &&
             reservationValid;
 
         ViewBag.CanContinuePayment = canContinuePayment;
 
+        // Cung cấp thời gian hết hạn cho đồng hồ đếm ngược.
         if (canContinuePayment && reservationTimes.Any())
         {
             DateTime expiry = reservationTimes.Min();
@@ -110,6 +116,7 @@ public class OrderController : Controller
 
         return View(order);
     }
+
 
 
     private async Task ReleaseOrderStocksAsync(Order order)

@@ -9,7 +9,8 @@ namespace SoleStride.Services
     {
         private readonly SoleStrideDbContext _context;
 
-        public VnPayReservationCleanupService(SoleStrideDbContext context)
+        public VnPayReservationCleanupService(
+            SoleStrideDbContext context)
         {
             _context = context;
         }
@@ -26,19 +27,21 @@ namespace SoleStride.Services
 
             try
             {
-                // Tìm các đơn VNPay đang Pending có sản phẩm
-                // đã Reserved quá thời hạn.
+                // Tìm các đơn VNPay hoặc PayPal đang Pending
+                // có ít nhất một sản phẩm đã hết hạn giữ hàng.
                 var expiredOrderIds = await _context.OrderStocks
                     .Where(os =>
                         os.OrderDetail != null &&
                         os.ShoeStock != null &&
                         os.ShoeStock.Status ==
                             ShoeStock.InventoryStatus.Reserved &&
-                        os.ShoeStock.ReservedUntil != null &&
-                        os.ShoeStock.ReservedUntil <= now &&
+                        os.ShoeStock.ReservedUntil.HasValue &&
+                        os.ShoeStock.ReservedUntil.Value <= now &&
                         _context.Orders.Any(o =>
                             o.OrderId == os.OrderDetail.OrderId &&
-                            o.PaymentMethod == "VNPay" &&
+                            (o.PaymentMethod == "VNPay" ||
+                             o.PaymentMethod == "PayPal") &&
+                            o.Status == "Pending" &&
                             o.PaymentStatus == "Pending"))
                     .Select(os => os.OrderDetail!.OrderId)
                     .Distinct()
@@ -50,10 +53,13 @@ namespace SoleStride.Services
                     return;
                 }
 
+                // Lấy những đơn vẫn đủ điều kiện hết hạn.
                 var orders = await _context.Orders
                     .Where(o =>
                         expiredOrderIds.Contains(o.OrderId) &&
-                        o.PaymentMethod == "VNPay" &&
+                        (o.PaymentMethod == "VNPay" ||
+                         o.PaymentMethod == "PayPal") &&
+                        o.Status == "Pending" &&
                         o.PaymentStatus == "Pending")
                     .ToListAsync(cancellationToken);
 
@@ -61,6 +67,7 @@ namespace SoleStride.Services
                     .Select(o => o.OrderId)
                     .ToHashSet();
 
+                // Lấy TOÀN BỘ sản phẩm thuộc các đơn hết hạn.
                 var orderStocks = await _context.OrderStocks
                     .Include(os => os.ShoeStock)
                     .Include(os => os.OrderDetail)
@@ -73,18 +80,23 @@ namespace SoleStride.Services
                 {
                     var stock = orderStock.ShoeStock;
 
+                    // Chỉ giải phóng hàng đang Reserved.
+                    // Không thay đổi hàng đã Sold.
                     if (stock != null &&
-                        stock.Status == ShoeStock.InventoryStatus.Reserved &&
-                        stock.ReservedUntil != null &&
-                        stock.ReservedUntil <= now)
+                        stock.Status ==
+                            ShoeStock.InventoryStatus.Reserved)
                     {
-                        stock.Status = ShoeStock.InventoryStatus.Available;
+                        stock.Status =
+                            ShoeStock.InventoryStatus.Available;
+
                         stock.ReservedUntil = null;
                     }
 
+                    // Xóa liên kết giữ hàng của đơn đã hết hạn.
                     _context.OrderStocks.Remove(orderStock);
                 }
 
+                // Cập nhật trạng thái đơn hàng.
                 foreach (var order in orders)
                 {
                     order.PaymentStatus = "Expired";
