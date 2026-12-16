@@ -135,6 +135,61 @@ public class CartController : Controller
         return RedirectToAction("Index", "Home");
     }
 
+
+    // Mua ngay: bỏ qua trang giỏ hàng và chuyển thẳng đến Checkout
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> BuyNow(
+        Guid productId,
+        int quantity = 1)
+    {
+        if (quantity <= 0)
+            return BadRequest("Quantity must be greater than 0.");
+
+        // Kiểm tra sản phẩm.
+        var shoes = await _context.Shoes
+            .FirstOrDefaultAsync(s => s.ProductId == productId);
+
+        if (shoes == null)
+            return NotFound();
+
+        // Kiểm tra tồn kho khả dụng.
+        int availableStock = await _context.ShoeStocks
+            .CountAsync(s =>
+                s.ProductId == productId &&
+                s.Status == ShoeStock.InventoryStatus.Available);
+
+        if (availableStock < quantity)
+        {
+            TempData["CartError"] =
+                "Not enough stock available.";
+
+            return RedirectToAction("Index", "Home");
+        }
+
+        // Tạo giỏ hàng riêng cho Buy Now.
+        var buyNowCart = new List<CartItem>
+        {
+            new CartItem
+            {
+                ProductId = shoes.ProductId,
+                ShoesName = shoes.ShoesName,
+                ImageUrl = shoes.ImageUrl,
+                Price = shoes.Price,
+                SalePercentage = shoes.SalePercentage,
+                Quantity = quantity
+            }
+        };
+
+        // Lưu sản phẩm vào Session.
+        SaveCart(buyNowCart);
+
+        // Chuyển thẳng đến trang Checkout.
+        return RedirectToAction("Index", "Checkout");
+    }
+
+
+
     // Cập nhật số lượng
     [HttpPost]
     public IActionResult UpdateQuantity(
