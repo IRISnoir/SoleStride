@@ -38,6 +38,9 @@ namespace SoleStride.Models
         [MaxLength(100)]
         public string? PaymentTransactionNo { get; set; }
 
+        [MaxLength(100)]
+        public string? PayPalOrderId { get; set; }
+
         public DateTime? PaymentDate { get; set; }
 
         // Shipping information

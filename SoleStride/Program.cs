@@ -39,6 +39,14 @@ builder.Services.AddScoped<VnPayReservationCleanupService>();
 
 builder.Services.AddHostedService<VnPayReservationBackgroundService>();
 
+
+builder.Services.Configure<PayPalOptions>(
+    builder.Configuration.GetSection("PayPalOptions")
+);
+
+builder.Services.AddHttpClient<PayPalClient>();
+
+
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;

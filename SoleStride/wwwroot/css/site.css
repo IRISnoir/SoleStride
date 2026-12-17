@@ -996,6 +996,47 @@ img {
   box-shadow: 0 4px 12px rgba(255, 87, 34, 0.3);
 }
 
+/* Product Card Actions - Add to Cart & Buy Now */
+.product-card-actions {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    width: 100%;
+}
+
+.product-card-actions form {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+}
+
+/* Đồng bộ kích thước hai nút */
+.product-card-actions .btn-card-cart {
+    width: 100%;
+    margin-top: 0.85rem;
+    white-space: nowrap;
+}
+
+/* Buy Now - SoleStride Orange */
+.btn-card-buy {
+    background: var(--accent-gradient);
+    color: #fff;
+    border-color: transparent;
+    box-shadow: 0 4px 12px rgba(255, 87, 34, 0.18);
+}
+
+.btn-card-buy:hover {
+    background: var(--accent-hover);
+    color: #fff;
+    border-color: transparent;
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-accent);
+}
+
+.btn-card-buy:active {
+    transform: translateY(0);
+}
+
 /* Admin Card Actions */
 .card-footer-admin {
   background: #f8fafc;
