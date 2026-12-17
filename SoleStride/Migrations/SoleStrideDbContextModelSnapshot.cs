@@ -68,6 +68,10 @@ namespace SoleStride.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("Slug")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
                     b.HasKey("CategoryId");
 
                     b.ToTable("Category");
