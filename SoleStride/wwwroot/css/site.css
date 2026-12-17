@@ -205,6 +205,54 @@ img {
   gap: 1.5rem;
 }
 
+.category-dropdown-toggle {
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+}
+
+.category-dropdown-menu {
+  position: fixed !important;
+  display: none;
+  visibility: visible;
+  z-index: 99999 !important;
+  min-width: 220px;
+  margin: 0;
+  padding: 0.45rem;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: #fff;
+  box-shadow: var(--shadow-hover);
+}
+
+body > .category-dropdown-menu {
+  position: fixed !important;
+}
+
+.category-dropdown-menu[hidden] {
+  display: none !important;
+}
+
+.category-dropdown-menu.is-open {
+  display: block !important;
+  visibility: visible !important;
+}
+
+.category-dropdown-menu .dropdown-item {
+  display: block;
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--radius-sm);
+  color: var(--text-body);
+  white-space: nowrap;
+}
+
+.category-dropdown-menu .dropdown-item:hover,
+.category-dropdown-menu .dropdown-item:focus {
+  color: var(--accent);
+  background: var(--accent-light);
+}
+
 /* Brand Logo */
 .site-brand {
   display: flex;
@@ -3532,3 +3580,65 @@ button[aria-expanded="true"] .preview-chevron {
         background: #fef2f2;
         color: #dc2626;
     }
+
+/* Fix z-index cho Category Dropdown */
+.site-header {
+    position: sticky;
+    top: 0;
+    z-index: 2000 !important;
+    isolation: isolate;
+}
+
+.site-navbar {
+    position: relative;
+    z-index: 2001;
+}
+
+.site-nav-links {
+    position: relative;
+    z-index: 2002;
+}
+
+    .site-nav-links > li {
+        position: relative;
+    }
+
+    .site-nav-links .dropdown {
+        position: relative;
+    }
+
+    .site-nav-links .dropdown-menu {
+        z-index: 2003 !important;
+    }
+
+.site-header,
+.site-header > .container-xl,
+.site-navbar,
+.site-nav-links {
+    overflow: visible !important;
+}
+
+.site-header {
+    position: sticky;
+    top: 0;
+    z-index: 2000;
+}
+
+.site-nav-links > li {
+    position: relative;
+}
+
+.site-nav-links .dropdown-menu {
+    z-index: 2001 !important;
+}
+
+.category-arrow {
+    font-size: 0.65rem;
+    margin-left: 0.25rem;
+    transition: transform 0.25s ease;
+}
+
+/* Xoay icon khi dropdown mở */
+.category-dropdown-toggle[aria-expanded="true"] .category-arrow {
+    transform: rotate(180deg);
+}

@@ -4,6 +4,9 @@ using SoleStride.Models;
 using SoleStride.Services;
 using System.Threading.RateLimiting;
 
+
+QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+
 var contentRoot = Directory.Exists(Path.Combine(Directory.GetCurrentDirectory(), "Views"))
     ? Directory.GetCurrentDirectory()
     : (Directory.Exists(Path.Combine(Directory.GetCurrentDirectory(), "SoleStride", "Views"))

@@ -49,6 +49,45 @@ public class ShoesController : Controller
         return uniqueSlug;
     }
 
+
+    [HttpGet("/admin/generate-category-slugs")]
+    public async Task<IActionResult> GenerateCategorySlugs()
+    {
+        if (!IsAdmin())
+            return Forbid();
+
+        var categories = await _context.Category.ToListAsync();
+
+        foreach (var category in categories)
+        {
+            if (!string.IsNullOrWhiteSpace(category.Slug))
+                continue;
+
+            string baseSlug = SlugHelper.ToSlug(category.CategoryName);
+
+            if (string.IsNullOrWhiteSpace(baseSlug))
+                baseSlug = "danh-muc";
+
+            string uniqueSlug = baseSlug;
+            int count = 2;
+
+            while (await _context.Category.AnyAsync(c =>
+                c.Slug == uniqueSlug &&
+                c.CategoryId != category.CategoryId))
+            {
+                uniqueSlug = $"{baseSlug}-{count}";
+                count++;
+            }
+
+            category.Slug = uniqueSlug;
+        }
+
+        await _context.SaveChangesAsync();
+
+        return Content("Đã tạo slug cho các danh mục thành công!");
+    }
+
+
     // GET: SHOESS
     public async Task<IActionResult> Index(
         string? categoryId,
@@ -123,6 +162,51 @@ public class ShoesController : Controller
 
         return View(shoes);
     }
+
+
+    // GET: /danh-muc/giay-the-thao
+    [HttpGet("/danh-muc/{slug}")]
+    public async Task<IActionResult> CategoryBySlug(
+        string slug,
+        string? gender,
+        int? minSize,
+        int? maxSize,
+        string? color,
+        decimal? minPrice,
+        decimal? maxPrice,
+        bool? onSale,
+        string? sortBy)
+    {
+        if (string.IsNullOrWhiteSpace(slug))
+            return NotFound();
+
+        var category = await _context.Category
+            .FirstOrDefaultAsync(c => c.Slug == slug);
+
+        if (category == null)
+            return NotFound();
+
+        // Tái sử dụng toàn bộ logic lọc sản phẩm hiện tại
+        var result = await Index(
+            category.CategoryId,
+            gender,
+            minSize,
+            maxSize,
+            color,
+            minPrice,
+            maxPrice,
+            onSale,
+            sortBy);
+
+        ViewBag.CurrentCategoryName = category.CategoryName;
+        ViewBag.CurrentCategorySlug = slug;
+
+        if (result is ViewResult viewResult)
+            viewResult.ViewName = "Index";
+
+        return result;
+    }
+
 
     // GET: /nike-air-max-270
     [HttpGet("/giay/{slug}")]

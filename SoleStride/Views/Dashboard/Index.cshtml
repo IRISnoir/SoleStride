@@ -44,6 +44,33 @@
             <a asp-action="Index" class="btn btn-sm btn-back">Clear</a>
         }
     </form>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+
+        <a asp-controller="Dashboard"
+           asp-action="ExportExcel"
+           asp-route-month="@Model.SelectedMonth"
+           class="btn btn-success">
+            <i class="bi bi-file-earmark-excel"></i>
+            Export Excel
+        </a>
+
+        <a asp-controller="Dashboard"
+           asp-action="ExportCsv"
+           asp-route-month="@Model.SelectedMonth"
+           class="btn btn-primary">
+            <i class="bi bi-filetype-csv"></i>
+            Export CSV
+        </a>
+
+        <a asp-controller="Dashboard"
+           asp-action="ExportPdf"
+           asp-route-month="@Model.SelectedMonth"
+           class="btn btn-danger">
+            <i class="bi bi-file-earmark-pdf"></i>
+            Export PDF
+        </a>
+
+    </div>
 </div>
 
 <div class="row g-3 mb-4">
@@ -206,7 +233,7 @@
                             }
                             @foreach (var item in Model.BestSellers)
                             {
-                                <tr style="cursor:pointer;" onclick="window.location.href='@Url.Action("Details", "Shoes", new { id = item.ProductId })'">
+                                <tr style="cursor:pointer;" onclick="window.location.href='@Url.Action("DetailsBySlug", "Shoes", new { slug = item.Slug })'">
                                     <td>
                                         @if (rank == 1)
                                         {
@@ -335,7 +362,7 @@
                         <tbody>
                             @foreach (var shoe in Model.LowStockProducts)
                             {
-                                <tr style="cursor:pointer;" onclick="window.location.href='@Url.Action("Details", "Shoes", new { id = shoe.ProductId })'">
+                                <tr style="cursor:pointer;" onclick="window.location.href='@Url.Action("DetailsBySlug", "Shoes", new { slug = shoe.Slug })'">
                                     <td class="fw-semibold">@shoe.ShoesName</td>
                                     <td class="text-end"><span class="badge bg-danger text-white">@(Model.AvailableCounts.ContainsKey(shoe.ProductId) ? Model.AvailableCounts[shoe.ProductId] : 0)</span></td>
                                 </tr>
