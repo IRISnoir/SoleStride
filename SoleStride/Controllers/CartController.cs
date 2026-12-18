@@ -77,9 +77,46 @@ public class CartController : Controller
     }
 
     // Hiển thị giỏ hàng
-    public async Task<IActionResult> Index()
+    [HttpGet]
+    public async Task<IActionResult> Index(string? source)
     {
+        // Xác định nguồn Checkout.
+        if (source == "BuyNow" || source == "Cart")
+        {
+            HttpContext.Session.SetString("CheckoutSource", source);
+        }
+        else if (HttpContext.Session.GetString("CheckoutSource") == null)
+        {
+            HttpContext.Session.SetString("CheckoutSource", "Cart");
+        }
+
+        var username = HttpContext.Session.GetString("Username");
+
+        if (username == null)
+        {
+            return RedirectToAction(
+                "Login",
+                "Account",
+                new
+                {
+                    returnUrl = Request.Path + Request.QueryString
+                });
+        }
+
         var cart = await GetCartWithCurrentPricesAsync();
+
+        if (!cart.Any())
+        {
+            return RedirectToAction("Index", "Cart");
+        }
+
+        var addresses = await _context.Addresses
+            .Where(a => a.Username == username)
+            .OrderByDescending(a => a.IsDefault)
+            .ThenByDescending(a => a.AddressId)
+            .ToListAsync();
+
+        ViewBag.Addresses = addresses;
 
         return View(cart);
     }
@@ -181,11 +218,21 @@ public class CartController : Controller
             }
         };
 
-        // Lưu sản phẩm vào Session.
-        SaveCart(buyNowCart);
+        // Lưu riêng vào Session BuyNowCart.
+        HttpContext.Session.SetString(
+            "BuyNowCart",
+            JsonSerializer.Serialize(buyNowCart)
+        );
 
-        // Chuyển thẳng đến trang Checkout.
-        return RedirectToAction("Index", "Checkout");
+        // Đánh dấu nguồn checkout là BuyNow.
+        HttpContext.Session.SetString("CheckoutSource", "BuyNow");
+
+        // Chuyển thẳng đến Checkout.
+        return RedirectToAction(
+            "Index",
+            "Checkout",
+            new { source = "BuyNow" }
+        );
     }
 
 

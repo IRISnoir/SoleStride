@@ -30,9 +30,22 @@ public class CheckoutController : Controller
         _payPalClient = payPalClient;
     }
 
+    // Xác định giỏ hàng đang được sử dụng để Checkout.
+    private string GetCheckoutCartKey()
+    {
+        string? source = HttpContext.Session.GetString("CheckoutSource");
+
+        return source == "BuyNow"
+            ? "BuyNowCart"
+            : "Cart";
+    }
+
+    // Lấy giỏ hàng theo nguồn Checkout.
     private List<CartItem> GetCart()
     {
-        var data = HttpContext.Session.GetString("Cart");
+        string cartKey = GetCheckoutCartKey();
+
+        var data = HttpContext.Session.GetString(cartKey);
 
         return data == null
             ? new List<CartItem>()
@@ -40,11 +53,23 @@ public class CheckoutController : Controller
                 ?? new List<CartItem>();
     }
 
+    // Lưu giỏ hàng theo nguồn Checkout.
     private void SaveCart(List<CartItem> cart)
     {
+        string cartKey = GetCheckoutCartKey();
+
         HttpContext.Session.SetString(
-            "Cart",
+            cartKey,
             JsonSerializer.Serialize(cart));
+    }
+
+    // Xóa giỏ hàng đã Checkout thành công.
+    private void ClearCheckoutCart()
+    {
+        string cartKey = GetCheckoutCartKey();
+
+        HttpContext.Session.Remove(cartKey);
+        HttpContext.Session.Remove("CheckoutSource");
     }
 
 
@@ -645,8 +670,8 @@ public class CheckoutController : Controller
 
             await transaction.CommitAsync();
 
-            // Chỉ xóa giỏ hàng sau khi tạo đơn thành công.
-            SaveCart(new List<CartItem>());
+            // Chỉ xóa giỏ hàng đang Checkout.
+            ClearCheckoutCart();
 
             if (paymentMethod == "VNPay")
             {
