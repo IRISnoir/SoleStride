@@ -1,14 +1,18 @@
 @model IEnumerable<SoleStride.Models.Shoes>
 
 @{
-    ViewData["Title"] = "All Shoes Collection";
+    ViewData["Title"] = ViewBag.CurrentCategoryName != null
+    ? ViewBag.CurrentCategoryName
+    : "All Shoes Collection";
     var categories = ViewBag.Categories as List<SoleStride.Models.Category>;
     var userRole = Context.Session.GetString("Role");
 }
 
 <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
     <div>
-        <h1 class="h2 fw-bold mb-1">All Shoes Collection</h1>
+        <h1 class="h2 fw-bold mb-1">
+            @(ViewBag.CurrentCategoryName ?? "All Shoes Collection")
+        </h1>
         <p class="text-muted small mb-0">Browse through @Model.Count() premium pairs ready to ship</p>
     </div>
     @if (userRole == "Staff" || userRole == "Admin")
@@ -26,22 +30,30 @@
 
 <!-- Filter Toolbar -->
 <div class="filter-toolbar">
-    <form asp-controller="Shoes" asp-action="Index" method="get">
+    <form action="@(ViewBag.CurrentCategorySlug != null
+    ? Url.RouteUrl("CategoryBySlug", new { slug = ViewBag.CurrentCategorySlug })
+    : Url.Action("Index", "Shoes"))"
+      method="get">
         <div class="filter-grid">
-            <div>
-                <label for="categoryId" class="form-label-custom">Category</label>
-                <select name="categoryId" id="categoryId" class="form-select-custom">
-                    <option value="">All Categories</option>
-                    @if (categories != null)
-                    {
-                        foreach (var cat in categories)
-                        {
-                            <option value="@cat.CategoryId" selected="@(ViewBag.SelectedCategoryId == cat.CategoryId)">@cat.CategoryName</option>
-                        }
-                    }
-                </select>
-            </div>
-
+            @if (ViewBag.CurrentCategorySlug == null)
+                {
+                    <div>
+                        <label for="categoryId" class="form-label-custom">Category</label>
+                        <select name="categoryId" id="categoryId" class="form-select-custom">
+                            <option value="">All Categories</option>
+                            @if (categories != null)
+                            {
+                                foreach (var cat in categories)
+                                {
+                                    <option value="@cat.CategoryId"
+                                            selected="@(ViewBag.SelectedCategoryId == cat.CategoryId)">
+                                        @cat.CategoryName
+                                    </option>
+                                }
+                            }
+                        </select>
+                    </div>
+                }
             <div>
                 <label for="gender" class="form-label-custom">Gender</label>
                 <select name="gender" id="gender" class="form-select-custom">
@@ -65,13 +77,17 @@
                 <label for="color" class="form-label-custom">Color</label>
                 <input type="text" name="color" id="color" class="form-control-custom" placeholder="e.g. Black, White" value="@ViewBag.SelectedColor" />
             </div>
-
+           
             <div>
-                <label for="minPrice" class="form-label-custom">Price Range ($)</label>
+                <label for="minPrice" class="form-label-custom">Price Range (VND)</label>
                 <div class="d-flex align-items-center gap-1">
-                    <input type="number" name="minPrice" id="minPrice" class="form-control-custom" min="0" step="0.01" placeholder="Min $" value="@ViewBag.MinPrice" />
+                    <input type="number" name="minPrice" id="minPrice"
+                           class="form-control-custom" min="0" step="1"
+                           placeholder="Min VND" value="@ViewBag.MinPrice" />
                     <span class="text-muted">-</span>
-                    <input type="number" name="maxPrice" id="maxPrice" class="form-control-custom" min="0" step="0.01" placeholder="Max $" value="@ViewBag.MaxPrice" />
+                    <input type="number" name="maxPrice" id="maxPrice"
+                           class="form-control-custom" min="0" step="1"
+                           placeholder="Max VND" value="@ViewBag.MaxPrice" />
                 </div>
             </div>
 
@@ -124,12 +140,15 @@ else
     <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
         @foreach (var item in Model)
         {
-            var salePrice = item.SalePercentage.HasValue && item.SalePercentage > 0
-                ? item.Price * (decimal)(1 - item.SalePercentage.Value / 100)
+           var salePrice = item.SalePercentage.HasValue && item.SalePercentage > 0
+                ? decimal.Round(
+                    item.Price * (1 - (decimal)item.SalePercentage.Value / 100m),
+                    0,
+                    MidpointRounding.AwayFromZero)
                 : item.Price;
 
             <div class="col">
-                <div class="product-card" data-details-url="@Url.Action("Details", "Shoes", new { id = item.ProductId })">
+                <div class="product-card" data-details-url="@Url.Action("DetailsBySlug", "Shoes", new { slug = item.Slug })">
                     <div class="card-img-wrapper">
                         @if (!string.IsNullOrEmpty(item.ImageUrl))
                         {
@@ -184,26 +203,47 @@ else
                         <div class="price-section">
                             @if (item.SalePercentage.HasValue && item.SalePercentage > 0)
                             {
-                                <span class="price-sale">$@salePrice.ToString("F2")</span>
-                                <span class="price-original">$@item.Price.ToString("F2")</span>
+                                <span class="price-sale">@salePrice.ToString("0") VND</span>
+                                <span class="price-original">@item.Price.ToString("0") VND</span>
                             }
                             else
                             {
-                                <span class="price-regular">$@item.Price.ToString("F2")</span>
+                                <span class="price-regular">@item.Price.ToString("0") VND</span>
                             }
                         </div>
 
-                        <!-- Direct Add To Cart Form -->
-                        <form asp-controller="Cart" asp-action="AddToCart" method="post" onclick="event.stopPropagation()">
-                            <input type="hidden" name="productId" value="@item.ProductId" />
-                            <input type="hidden" name="quantity" value="1" />
-                            <button type="submit" class="btn-card-cart">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-                                    <path d="M0 1.5A.5.5 0 0 1 .5 1H2a.5.5 0 0 1 .485.379L2.89 3H14.5a.5.5 0 0 1 .491.592l-1.5 8A.5.5 0 0 1 13 12H4a.5.5 0 0 1-.491-.408L2.01 3.607 1.61 2H.5a.5.5 0 0 1-.5-.5M3.102 4l1.313 7h8.17l1.313-7zM5 12a2 2 0 1 0 0 4 2 2 0 0 0 0-4m7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4m-7 1a1 1 0 1 1 0 2 1 1 0 0 1 0-2m7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2"/>
-                                </svg>
-                                <span>Add to Cart</span>
-                            </button>
-                        </form>
+                        <!-- Product Actions -->
+                        <div class="product-card-actions" onclick="event.stopPropagation()">
+
+                            <!-- Add To Cart -->
+                            <form asp-controller="Cart"
+                                  asp-action="AddToCart"
+                                  method="post">
+
+                                <input type="hidden" name="productId" value="@item.ProductId" />
+                                <input type="hidden" name="quantity" value="1" />
+
+                                <button type="submit" class="btn-card-cart">
+                                    <i class="bi bi-cart-plus-fill"></i>
+                                    <span>Add to Cart</span>
+                                </button>
+                            </form>
+
+                            <!-- Buy Now -->
+                            <form asp-controller="Cart"
+                                  asp-action="BuyNow"
+                                  method="post">
+
+                                <input type="hidden" name="productId" value="@item.ProductId" />
+                                <input type="hidden" name="quantity" value="1" />
+
+                                <button type="submit" class="btn-card-cart btn-card-buy">
+                                    <i class="bi bi-lightning-fill"></i>
+                                    <span>Buy Now</span>
+                                </button>
+                            </form>
+
+                        </div>
                     </div>
 
                     @if (userRole == "Staff" || userRole == "Admin")

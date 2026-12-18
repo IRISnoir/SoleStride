@@ -6,6 +6,78 @@
         ? Model.Price * (decimal)(1 - Model.SalePercentage.Value / 100)
         : Model.Price;
     var userRole = Context.Session.GetString("Role");
+    var currentHostUrl = $"{Context.Request.Scheme}://{Context.Request.Host}";
+    var ogSize = !string.IsNullOrWhiteSpace(Model.ShoesSize.ToString()) ? $"Size: US {Model.ShoesSize.ToString()}" : "Liên hệ với shop dùm";
+    var formattedPriceVnd = $"{salePrice:N0} VND";
+    var productPath = Url.Action(
+        "DetailsBySlug",
+        "Shoes",
+        new { slug = Model.Slug }
+    );
+    var ogPageUrl = $"{currentHostUrl}{productPath}";
+    var ogDescription = string.IsNullOrWhiteSpace(Model.Description)
+            ? $"Khám phá {Model.ShoesName} chính hãng tại SoleStride - {formattedPriceVnd}"
+            : $"{Model.Description.Trim()} - {formattedPriceVnd}";
+
+        string? ogImageUrl = null;
+        if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+        {
+            var rawImg = Model.ImageUrl.Trim();
+            if (rawImg.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+                rawImg.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            {
+                ogImageUrl = rawImg;
+            }
+            else
+            {
+                if (rawImg.StartsWith("~/"))
+                {
+                    rawImg = rawImg.Substring(1);
+                }
+                if (!rawImg.StartsWith("/"))
+                {
+                    rawImg = "/" + rawImg;
+                }
+                var encodedPath = string.Join("/", rawImg.Split('/').Select(Uri.EscapeDataString));
+                ogImageUrl = currentHostUrl + encodedPath;
+            }
+        }
+}
+
+@section MetaTags {
+        <meta property="og:url" content="@ogPageUrl" />
+        <meta property="og:title" content="@Model.ShoesName - @ogSize" />
+        <meta property="og:description" content="@ogDescription" />
+        <meta property="og:type" content="product" />
+        <meta property="og:site_name" content="SoleStride" />
+        <meta property="og:locale" content="vi_VN" />
+        @if (!string.IsNullOrEmpty(ogImageUrl))
+        {
+            <meta property="og:image" content="@ogImageUrl" />
+            @if (ogImageUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            {
+                <meta property="og:image:secure_url" content="@ogImageUrl" />
+            }
+            <meta property="og:image:alt" content="@Model.ShoesName - @formattedPriceVnd" />
+        }
+        <meta property="product:price:amount" content="@salePrice.ToString("0", System.Globalization.CultureInfo.InvariantCulture)" />
+        <meta property="product:price:currency" content="VND" />
+        <meta name="description" content="@ogDescription" />
+        <!-- TWITTER CARD -->
+        <meta name="twitter:card" content="summary_large_image" />
+
+        <meta name="twitter:title"
+              content="@ViewData["Title"] - SoleStride" />
+
+        <meta name="twitter:description"
+              content="Discover premium footwear at SoleStride. Find your perfect style." />
+
+        <meta name="twitter:image"
+              content="https://solestride-001-site1.gtempurl.com/images/solestride-og.jpg" />
+
+        <meta name="twitter:url"
+              content="@($"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.Path}")" />
+        <link rel="canonical" href="@ogPageUrl" />
 }
 
 <div class="container-fluid px-0">
@@ -24,7 +96,7 @@
             <div class="detail-gallery-box">
                 @if (!string.IsNullOrEmpty(Model.ImageUrl))
                 {
-                    <img src="@Model.ImageUrl" alt="@Model.ShoesName" id="mainShoeImage" />
+                    <img src="@Model.ImageUrl" alt="@Model.ShoesName - @formattedPriceVnd" id="mainShoeImage" />
                 }
                 else
                 {
@@ -105,13 +177,13 @@
                 <div class="detail-price-box">
                     @if (Model.SalePercentage.HasValue && Model.SalePercentage > 0)
                     {
-                        <span class="detail-price-main">$@salePrice.ToString("F2")</span>
-                        <span class="detail-price-strike">$@Model.Price.ToString("F2")</span>
+                        <span class="detail-price-main">@salePrice.ToString("0") VND</span>
+                        <span class="detail-price-strike">@Model.Price.ToString("0") VND</span>
                         <span class="badge bg-danger text-white ms-2" style="font-size:0.8rem;">Save @Model.SalePercentage.Value%</span>
                     }
                     else
                     {
-                        <span class="detail-price-main" style="color:var(--text-main);">$@Model.Price.ToString("F2")</span>
+                        <span class="detail-price-main" style="color:var(--text-main);">@Model.Price.ToString("0") VND</span>
                     }
                 </div>
 
@@ -168,6 +240,140 @@
                         </div>
                     </div>
                 </form>
+
+                <!-- SHARE BUTTONS -->
+                <div class="share-section">
+
+                    <div class="d-flex align-items-center flex-wrap gap-2">
+
+                        <div class="a2a_kit a2a_kit_size_32 a2a_default_style">
+                            <a class="a2a_dd" href="https://www.addtoany.com/share"></a>
+                            <a class="a2a_button_facebook"></a>
+                            <a class="a2a_button_facebook_messenger"></a>
+                            <a class="a2a_button_email"></a>
+                        </div>
+
+                        <!-- Preview Toggle Button -->
+                        <button class="btn btn-sm btn-outline-secondary rounded-pill"
+                                type="button"
+                                data-bs-toggle="collapse"
+                                data-bs-target="#sharePreview"
+                                aria-expanded="false"
+                                aria-controls="sharePreview">
+
+                            <i class="bi bi-eye me-1"></i>
+                            Preview
+                            <i class="bi bi-chevron-down ms-1 preview-chevron"></i>
+                        </button>
+
+                        <!-- Copy Link Button -->
+                        <button type="button"
+                                class="btn btn-sm btn-outline-secondary rounded-pill"
+                                onclick="copyProductLink()">
+                            <i class="bi bi-link-45deg me-1"></i>
+                            Copy Link
+                        </button>
+
+                    </div>
+
+                    <!-- Collapsible Preview -->
+                    <div class="collapse mt-3" id="sharePreview">
+
+                        <div class="share-preview-card">
+
+                            @if (!string.IsNullOrEmpty(ogImageUrl))
+                            {
+                                <img src="@ogImageUrl"
+                                     alt="@Model.ShoesName"
+                                     class="share-preview-image" />
+                            }
+
+                            <div class="p-3">
+
+                                <div class="fw-bold share-preview-title">
+                                    @Model.ShoesName
+                                </div>
+
+                                <p class="text-muted small mb-2 share-preview-description">
+                                    @ogDescription
+                                </p>
+
+                                <div class="fw-bold text-danger mb-2">
+                                    @formattedPriceVnd
+                                </div>
+
+                                <div class="share-preview-url">
+                                    @ogPageUrl
+                                </div>
+
+                                <div class="small text-muted mt-2">
+                                    SoleStride
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <script defer src="https://static.addtoany.com/menu/page.js"></script>
+
+                <script>
+                    async function copyProductLink(button) {
+                        const currentUrl = window.location.href;
+
+                        try {
+                            await navigator.clipboard.writeText(currentUrl);
+                            showShareToast("Link copied successfully!", "success");
+                        } catch (error) {
+                            const textArea = document.createElement("textarea");
+                            textArea.value = currentUrl;
+                            textArea.style.position = "fixed";
+                            textArea.style.opacity = "0";
+
+                            document.body.appendChild(textArea);
+                            textArea.select();
+
+                            const copied = document.execCommand("copy");
+                            textArea.remove();
+
+                            if (copied) {
+                                showShareToast("Link copied successfully!", "success");
+                            } else {
+                                showShareToast("Unable to copy link!", "error");
+                            }
+                        }
+                    }
+
+                    function showShareToast(message, type) {
+                        const toast = document.getElementById("shareToast");
+                        const toastMessage = document.getElementById("shareToastMessage");
+                        const toastIcon = document.getElementById("shareToastIcon");
+
+                        toastMessage.textContent = message;
+
+                        if (type === "success") {
+                            toastIcon.className = "bi bi-check-circle-fill";
+                            toast.classList.remove("share-toast-error");
+                            toast.classList.add("share-toast-success");
+                        } else {
+                            toastIcon.className = "bi bi-exclamation-circle-fill";
+                            toast.classList.remove("share-toast-success");
+                            toast.classList.add("share-toast-error");
+                        }
+
+                        toast.classList.add("show");
+
+                        clearTimeout(window.shareToastTimer);
+
+                        window.shareToastTimer = setTimeout(() => {
+                            toast.classList.remove("show");
+                        }, 2500);
+                    }
+                </script>
+
 
                 <!-- Admin Action Options -->
                 @if (userRole == "Staff" || userRole == "Admin")
@@ -738,6 +944,27 @@
             </div>
         </div>
     }
+</div>
+
+
+<!-- SHARE TOAST -->
+<div id="shareToast" class="share-toast">
+    <div class="share-toast-icon">
+        <i id="shareToastIcon" class="bi bi-check-circle-fill"></i>
+    </div>
+
+    <div class="share-toast-content">
+        <div class="share-toast-title">SoleStride</div>
+        <div id="shareToastMessage" class="share-toast-message">
+            Link copied successfully!
+        </div>
+    </div>
+
+    <button type="button"
+            class="share-toast-close"
+            onclick="document.getElementById('shareToast').classList.remove('show')">
+        <i class="bi bi-x-lg"></i>
+    </button>
 </div>
 
 @section Scripts {

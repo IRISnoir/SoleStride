@@ -38,6 +38,7 @@ namespace SoleStride.Models
         public string CategoryName { get; set; }
         public decimal Price { get; set; }
         public int TotalSold { get; set; }
+        public string? Slug { get; set; }
     }
 
     public class CategorySaleItem

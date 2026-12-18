@@ -13,6 +13,9 @@ namespace SoleStride.Models
         [Required]
         [StringLength(100)]
         public string ShoesName { get; set; }
+        
+        [StringLength(250)]
+        public string? Slug { get; set; }
 
         [StringLength(20)]
         public string? SkuId { get; set; }
@@ -46,6 +49,8 @@ namespace SoleStride.Models
         public string? Description { get; set; } = string.Empty;
 
         [Required]
+        [Range(typeof(decimal), "1", "999999999999999",
+        ErrorMessage = "Price must be at least 1 VND.")]
         public decimal Price { get; set; }
 
         [Range(0, 100, ErrorMessage = "Sale percentage must be between 0 and 100.")]

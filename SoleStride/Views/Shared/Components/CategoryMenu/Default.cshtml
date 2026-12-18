@@ -1,0 +1,74 @@
+﻿
+@model IEnumerable<SoleStride.Models.Category>
+
+<div class="category-dropdown">
+    <button type="button"
+       class="site-nav-link category-dropdown-toggle"
+       id="categoryDropdown"
+       aria-haspopup="true"
+       aria-expanded="false">
+        Categories
+        <i class="fa-solid fa-chevron-down category-arrow"></i>
+    </button>
+
+    <ul class="category-dropdown-menu" aria-labelledby="categoryDropdown" hidden>
+        @foreach (var category in Model)
+        {
+            <li>
+                <a class="dropdown-item"
+                   asp-controller="Shoes"
+                   asp-action="CategoryBySlug"
+                   asp-route-slug="@category.Slug">
+                    @category.CategoryName
+                </a>
+            </li>
+        }
+    </ul>
+</div>
+
+<script>
+    (() => {
+        const dropdown = document.querySelector('.category-dropdown');
+        const toggle = dropdown?.querySelector('.category-dropdown-toggle');
+        const menu = dropdown?.querySelector('.category-dropdown-menu');
+
+        if (!dropdown || !toggle || !menu) return;
+
+        document.body.appendChild(menu);
+
+        const closeMenu = () => {
+            menu.hidden = true;
+            menu.style.display = 'none';
+            menu.classList.remove('is-open');
+            toggle.setAttribute('aria-expanded', 'false');
+        };
+
+        const openMenu = () => {
+            const toggleRect = toggle.getBoundingClientRect();
+            menu.hidden = false;
+            menu.style.display = 'block';
+            menu.classList.add('is-open');
+            menu.style.top = `${toggleRect.bottom + 6}px`;
+            menu.style.left = `${toggleRect.left}px`;
+            menu.style.visibility = 'visible';
+            toggle.setAttribute('aria-expanded', 'true');
+        };
+
+        toggle.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            menu.hidden ? openMenu() : closeMenu();
+        });
+
+        document.addEventListener('click', (event) => {
+            if (event.target !== toggle && !menu.contains(event.target)) {
+                closeMenu();
+            }
+        });
+
+        window.addEventListener('resize', closeMenu);
+        window.addEventListener('scroll', closeMenu, true);
+
+        closeMenu();
+    })();
+</script>
