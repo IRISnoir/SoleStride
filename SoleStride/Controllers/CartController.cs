@@ -13,8 +13,8 @@ public class CartController : Controller
         _context = context;
     }
 
-    // Lấy giỏ hàng từ Session
-    private List<CartItem> GetCart()
+    // Lấy giỏ hàng Session dành cho khách chưa đăng nhập.
+    private List<CartItem> GetSessionCart()
     {
         var data = HttpContext.Session.GetString("Cart");
 
@@ -24,67 +24,165 @@ public class CartController : Controller
                 ?? new List<CartItem>();
     }
 
-    // Lưu giỏ hàng vào Session
-    private void SaveCart(List<CartItem> cart)
+    private void SaveSessionCart(List<CartItem> cart)
     {
         HttpContext.Session.SetString(
             "Cart",
-            JsonSerializer.Serialize(cart)
-        );
+            JsonSerializer.Serialize(cart));
     }
 
-    // Đồng bộ thông tin và giá sản phẩm từ database
-    private async Task<List<CartItem>> GetCartWithCurrentPricesAsync()
+    // Lấy hoặc tạo giỏ hàng DB của tài khoản.
+    private async Task<ShoppingCart> GetOrCreateDbCartAsync(string username)
     {
-        var cart = GetCart();
+        var cart = await _context.ShoppingCarts
+            .Include(c => c.Items)
+            .FirstOrDefaultAsync(c => c.Username == username);
 
-        if (!cart.Any())
-            return cart;
-
-        var productIds = cart
-            .Select(c => c.ProductId)
-            .Distinct()
-            .ToList();
-
-        var shoesList = await _context.Shoes
-            .Where(s => productIds.Contains(s.ProductId))
-            .ToListAsync();
-
-        var shoesDictionary = shoesList.ToDictionary(
-            s => s.ProductId
-        );
-
-        // Cập nhật thông tin sản phẩm trong Session
-        foreach (var item in cart.ToList())
+        if (cart == null)
         {
-            if (!shoesDictionary.TryGetValue(
-                item.ProductId, out var shoes))
+            cart = new ShoppingCart
             {
-                // Xóa sản phẩm không còn trong database
-                cart.Remove(item);
-                continue;
-            }
+                Username = username,
+                CreatedAt = DateTime.Now,
+                UpdatedAt = DateTime.Now
+            };
 
-            item.ShoesName = shoes.ShoesName;
-            item.ImageUrl = shoes.ImageUrl;
-            item.Price = shoes.Price;
-            item.SalePercentage = shoes.SalePercentage;
+            _context.ShoppingCarts.Add(cart);
+            await _context.SaveChangesAsync();
         }
-
-        SaveCart(cart);
 
         return cart;
     }
 
-    // Hiển thị giỏ hàng
+    // Chuyển dữ liệu giỏ DB thành CartItem để dùng lại View hiện tại.
+    private async Task<List<CartItem>> GetDbCartAsync(string username)
+    {
+        var cart = await _context.ShoppingCarts
+            .Include(c => c.Items)
+                .ThenInclude(i => i.Shoes)
+            .FirstOrDefaultAsync(c => c.Username == username);
+
+        if (cart == null)
+            return new List<CartItem>();
+
+        var result = new List<CartItem>();
+
+        foreach (var item in cart.Items)
+        {
+            if (item.Shoes == null)
+                continue;
+
+            result.Add(new CartItem
+            {
+                ProductId = item.ProductId,
+                ShoesName = item.Shoes.ShoesName,
+                ImageUrl = item.Shoes.ImageUrl,
+                Price = item.Shoes.Price,
+                SalePercentage = item.Shoes.SalePercentage,
+                Quantity = item.Quantity
+            });
+        }
+
+        return result;
+    }
+
+    // Đồng bộ giỏ hàng khách từ Session vào DB sau khi đăng nhập.
+    private async Task MergeGuestCartAsync(string username)
+    {
+        var guestCart = GetSessionCart();
+
+        if (!guestCart.Any())
+            return;
+
+        var dbCart = await GetOrCreateDbCartAsync(username);
+
+        foreach (var guestItem in guestCart)
+        {
+            if (guestItem.Quantity <= 0)
+                continue;
+
+            var shoes = await _context.Shoes
+                .FirstOrDefaultAsync(s =>
+                    s.ProductId == guestItem.ProductId);
+
+            if (shoes == null)
+                continue;
+
+            var existingItem = dbCart.Items
+                .FirstOrDefault(i =>
+                    i.ProductId == guestItem.ProductId);
+
+            if (existingItem != null)
+            {
+                existingItem.Quantity += guestItem.Quantity;
+            }
+            else
+            {
+                dbCart.Items.Add(new ShoppingCartItem
+                {
+                    ProductId = shoes.ProductId,
+                    Quantity = guestItem.Quantity
+                });
+            }
+        }
+
+        dbCart.UpdatedAt = DateTime.Now;
+
+        await _context.SaveChangesAsync();
+
+        // Chỉ xóa Session sau khi DB đã lưu thành công.
+        HttpContext.Session.Remove("Cart");
+    }
+
+    // Hiển thị giỏ hàng.
+    [HttpGet]
     public async Task<IActionResult> Index()
     {
-        var cart = await GetCartWithCurrentPricesAsync();
+        var username = HttpContext.Session.GetString("Username");
+
+        List<CartItem> cart;
+
+        if (!string.IsNullOrEmpty(username))
+        {
+            // Nếu đã đăng nhập: đồng bộ giỏ khách cũ rồi đọc DB.
+            await MergeGuestCartAsync(username);
+            cart = await GetDbCartAsync(username);
+        }
+        else
+        {
+            cart = GetSessionCart();
+
+            // Đồng bộ giá mới nhất từ bảng Shoes.
+            var productIds = cart.Select(c => c.ProductId).ToList();
+
+            var shoesList = await _context.Shoes
+                .Where(s => productIds.Contains(s.ProductId))
+                .ToListAsync();
+
+            foreach (var item in cart.ToList())
+            {
+                var shoes = shoesList.FirstOrDefault(
+                    s => s.ProductId == item.ProductId);
+
+                if (shoes == null)
+                {
+                    cart.Remove(item);
+                    continue;
+                }
+
+                item.ShoesName = shoes.ShoesName;
+                item.ImageUrl = shoes.ImageUrl;
+                item.Price = shoes.Price;
+                item.SalePercentage = shoes.SalePercentage;
+            }
+
+            SaveSessionCart(cart);
+        }
 
         return View(cart);
     }
 
-    // Thêm sản phẩm vào giỏ hàng
+    // Thêm sản phẩm vào giỏ hàng.
     [HttpPost]
     public async Task<IActionResult> AddToCart(
         Guid productId,
@@ -98,36 +196,57 @@ public class CartController : Controller
         if (shoes == null)
             return NotFound();
 
-        var cart = GetCart();
+        var username = HttpContext.Session.GetString("Username");
 
-        var existing = cart.FirstOrDefault(
-            c => c.ProductId == productId
-        );
-
-        if (existing != null)
+        if (!string.IsNullOrEmpty(username))
         {
-            existing.Quantity += quantity;
+            var cart = await GetOrCreateDbCartAsync(username);
 
-            // Đồng bộ lại thông tin và giá mới nhất
-            existing.ShoesName = shoes.ShoesName;
-            existing.ImageUrl = shoes.ImageUrl;
-            existing.Price = shoes.Price;
-            existing.SalePercentage = shoes.SalePercentage;
+            var existing = cart.Items.FirstOrDefault(
+                i => i.ProductId == productId);
+
+            if (existing != null)
+            {
+                existing.Quantity += quantity;
+            }
+            else
+            {
+                cart.Items.Add(new ShoppingCartItem
+                {
+                    ProductId = shoes.ProductId,
+                    Quantity = quantity
+                });
+            }
+
+            cart.UpdatedAt = DateTime.Now;
+            await _context.SaveChangesAsync();
         }
         else
         {
-            cart.Add(new CartItem
-            {
-                ProductId = shoes.ProductId,
-                ShoesName = shoes.ShoesName,
-                ImageUrl = shoes.ImageUrl,
-                Price = shoes.Price,
-                SalePercentage = shoes.SalePercentage,
-                Quantity = quantity
-            });
-        }
+            var cart = GetSessionCart();
 
-        SaveCart(cart);
+            var existing = cart.FirstOrDefault(
+                c => c.ProductId == productId);
+
+            if (existing != null)
+            {
+                existing.Quantity += quantity;
+            }
+            else
+            {
+                cart.Add(new CartItem
+                {
+                    ProductId = shoes.ProductId,
+                    ShoesName = shoes.ShoesName,
+                    ImageUrl = shoes.ImageUrl,
+                    Price = shoes.Price,
+                    SalePercentage = shoes.SalePercentage,
+                    Quantity = quantity
+                });
+            }
+
+            SaveSessionCart(cart);
+        }
 
         TempData["CartMessage"] =
             $"Added {shoes.ShoesName} to cart.";
@@ -135,8 +254,7 @@ public class CartController : Controller
         return RedirectToAction("Index", "Home");
     }
 
-
-    // Mua ngay: bỏ qua trang giỏ hàng và chuyển thẳng đến Checkout
+    // Buy Now luôn sử dụng Session riêng.
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> BuyNow(
@@ -146,14 +264,12 @@ public class CartController : Controller
         if (quantity <= 0)
             return BadRequest("Quantity must be greater than 0.");
 
-        // Kiểm tra sản phẩm.
         var shoes = await _context.Shoes
             .FirstOrDefaultAsync(s => s.ProductId == productId);
 
         if (shoes == null)
             return NotFound();
 
-        // Kiểm tra tồn kho khả dụng.
         int availableStock = await _context.ShoeStocks
             .CountAsync(s =>
                 s.ProductId == productId &&
@@ -167,7 +283,6 @@ public class CartController : Controller
             return RedirectToAction("Index", "Home");
         }
 
-        // Tạo giỏ hàng riêng cho Buy Now.
         var buyNowCart = new List<CartItem>
         {
             new CartItem
@@ -181,58 +296,120 @@ public class CartController : Controller
             }
         };
 
-        // Lưu sản phẩm vào Session.
-        SaveCart(buyNowCart);
+        HttpContext.Session.SetString(
+            "BuyNowCart",
+            JsonSerializer.Serialize(buyNowCart));
 
-        // Chuyển thẳng đến trang Checkout.
-        return RedirectToAction("Index", "Checkout");
+        HttpContext.Session.SetString("CheckoutSource", "BuyNow");
+
+        return RedirectToAction(
+            "Index",
+            "Checkout",
+            new { source = "BuyNow" });
     }
 
-
-
-    // Cập nhật số lượng
+    // Cập nhật số lượng.
     [HttpPost]
-    public IActionResult UpdateQuantity(
+    public async Task<IActionResult> UpdateQuantity(
         Guid productId,
         int quantity)
     {
-        var cart = GetCart();
+        var username = HttpContext.Session.GetString("Username");
 
-        var item = cart.FirstOrDefault(
-            c => c.ProductId == productId
-        );
-
-        if (item != null)
+        if (!string.IsNullOrEmpty(username))
         {
-            if (quantity <= 0)
-                cart.Remove(item);
-            else
-                item.Quantity = quantity;
+            var cart = await _context.ShoppingCarts
+                .Include(c => c.Items)
+                .FirstOrDefaultAsync(c => c.Username == username);
+
+            var item = cart?.Items.FirstOrDefault(
+                i => i.ProductId == productId);
+
+            if (item != null)
+            {
+                if (quantity <= 0)
+                    _context.ShoppingCartItems.Remove(item);
+                else
+                    item.Quantity = quantity;
+
+                cart!.UpdatedAt = DateTime.Now;
+                await _context.SaveChangesAsync();
+            }
+        }
+        else
+        {
+            var cart = GetSessionCart();
+
+            var item = cart.FirstOrDefault(
+                c => c.ProductId == productId);
+
+            if (item != null)
+            {
+                if (quantity <= 0)
+                    cart.Remove(item);
+                else
+                    item.Quantity = quantity;
+            }
+
+            SaveSessionCart(cart);
         }
 
-        SaveCart(cart);
-
         return RedirectToAction(nameof(Index));
     }
 
-    // Xóa sản phẩm khỏi giỏ hàng
+    // Xóa sản phẩm khỏi giỏ hàng.
     [HttpPost]
-    public IActionResult Remove(Guid productId)
+    public async Task<IActionResult> Remove(Guid productId)
     {
-        var cart = GetCart();
+        var username = HttpContext.Session.GetString("Username");
 
-        cart.RemoveAll(c => c.ProductId == productId);
+        if (!string.IsNullOrEmpty(username))
+        {
+            var cart = await _context.ShoppingCarts
+                .Include(c => c.Items)
+                .FirstOrDefaultAsync(c => c.Username == username);
 
-        SaveCart(cart);
+            var item = cart?.Items.FirstOrDefault(
+                i => i.ProductId == productId);
+
+            if (item != null)
+            {
+                _context.ShoppingCartItems.Remove(item);
+                cart!.UpdatedAt = DateTime.Now;
+                await _context.SaveChangesAsync();
+            }
+        }
+        else
+        {
+            var cart = GetSessionCart();
+
+            cart.RemoveAll(c => c.ProductId == productId);
+
+            SaveSessionCart(cart);
+        }
 
         return RedirectToAction(nameof(Index));
     }
 
-    // Lấy tổng số lượng sản phẩm trong giỏ
-    public IActionResult CartCount()
+    // Tổng số lượng sản phẩm trong giỏ.
+    [HttpGet]
+    public async Task<IActionResult> CartCount()
     {
-        var cart = GetCart();
+        var username = HttpContext.Session.GetString("Username");
 
-        return Json(cart.Sum(c => c.Quantity));
+        int count;
+
+        if (!string.IsNullOrEmpty(username))
+        {
+            count = await _context.ShoppingCartItems
+                .Where(i => i.Cart.Username == username)
+                .SumAsync(i => (int?)i.Quantity) ?? 0;
+        }
+        else
+        {
+            count = GetSessionCart().Sum(c => c.Quantity);
+        }
+
+        return Json(count);
     }
 }

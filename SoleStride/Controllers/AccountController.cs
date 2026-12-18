@@ -4,6 +4,7 @@ using SoleStride.Models;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 
 namespace SoleStride.Controllers
 {
@@ -104,12 +105,79 @@ namespace SoleStride.Controllers
             HttpContext.Session.SetString("Username", user.Username);
             HttpContext.Session.SetString("Role", user.Role.ToString());
             HttpContext.Session.SetString("AvatarUrl", user.AvatarUrl ?? "");
+            
+            await MergeGuestCartAsync(user.Username);
 
             if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
             {
                 return Redirect(returnUrl);
             }
             return RedirectToAction("Index", "Home");
+        }
+
+        private async Task MergeGuestCartAsync(string username)
+        {
+            var sessionCartData = HttpContext.Session.GetString("Cart");
+
+            if (string.IsNullOrEmpty(sessionCartData))
+                return;
+
+            var guestCart = JsonSerializer.Deserialize<List<CartItem>>(sessionCartData);
+
+            if (guestCart == null || guestCart.Count == 0)
+                return;
+
+            var cart = await _context.ShoppingCarts
+                .Include(c => c.Items)
+                .FirstOrDefaultAsync(c => c.Username == username);
+
+            if (cart == null)
+            {
+                cart = new ShoppingCart
+                {
+                    Username = username,
+                    CreatedAt = DateTime.Now,
+                    UpdatedAt = DateTime.Now
+                };
+
+                _context.ShoppingCarts.Add(cart);
+            }
+
+            foreach (var guestItem in guestCart)
+            {
+                if (guestItem.Quantity <= 0)
+                    continue;
+
+                // Chỉ gộp sản phẩm còn tồn tại trong DB
+                bool productExists = await _context.Shoes
+                    .AnyAsync(s => s.ProductId == guestItem.ProductId);
+
+                if (!productExists)
+                    continue;
+
+                var existingItem = cart.Items
+                    .FirstOrDefault(i => i.ProductId == guestItem.ProductId);
+
+                if (existingItem != null)
+                {
+                    existingItem.Quantity += guestItem.Quantity;
+                }
+                else
+                {
+                    cart.Items.Add(new ShoppingCartItem
+                    {
+                        ProductId = guestItem.ProductId,
+                        Quantity = guestItem.Quantity
+                    });
+                }
+            }
+
+            cart.UpdatedAt = DateTime.Now;
+
+            await _context.SaveChangesAsync();
+
+            // Chỉ xóa giỏ khách sau khi đã lưu DB thành công
+            HttpContext.Session.Remove("Cart");
         }
 
         public IActionResult Logout()
