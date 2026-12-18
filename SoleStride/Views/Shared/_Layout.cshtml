@@ -1,25 +1,43 @@
 @using Microsoft.EntityFrameworkCore
 @inject SoleStride.Models.SoleStrideDbContext StoreDbContext
 
+
 @{
+    var username = Context.Session.GetString("Username");
     var cartCount = 0;
-    var cartJson = Context.Session.GetString("Cart");
-    if (!string.IsNullOrEmpty(cartJson))
+
+    if (!string.IsNullOrEmpty(username))
     {
-        try
-        {
-            var cartItems = System.Text.Json.JsonSerializer.Deserialize<List<SoleStride.Models.CartItem>>(cartJson);
-            cartCount = cartItems?.Sum(c => c.Quantity) ?? 0;
-        }
-        catch { }
+        // Đã đăng nhập: lấy số lượng từ Database
+        cartCount = await StoreDbContext.ShoppingCartItems
+            .Where(i => i.Cart.Username == username)
+            .SumAsync(i => (int?)i.Quantity) ?? 0;
     }
+    else
+    {
+        // Chưa đăng nhập: lấy số lượng từ Session
+        var cartJson = Context.Session.GetString("Cart");
+
+        if (!string.IsNullOrEmpty(cartJson))
+        {
+            try
+            {
+                var cartItems = System.Text.Json.JsonSerializer
+                    .Deserialize<List<SoleStride.Models.CartItem>>(cartJson);
+
+                cartCount = cartItems?.Sum(c => c.Quantity) ?? 0;
+            }
+            catch { }
+        }
+    }
+
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
     var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
     var userRole = Context.Session.GetString("Role");
-    var username = Context.Session.GetString("Username");
     var avatarUrl = Context.Session.GetString("AvatarUrl");
     var footerStore = await StoreDbContext.Stores.AsNoTracking().FirstOrDefaultAsync();
 }
+
 <!DOCTYPE html>
 <html lang="en">
 <head>

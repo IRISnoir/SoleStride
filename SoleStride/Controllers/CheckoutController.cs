@@ -30,53 +30,73 @@ public class CheckoutController : Controller
         _payPalClient = payPalClient;
     }
 
-    // Xác định giỏ hàng đang được sử dụng để Checkout.
-    private string GetCheckoutCartKey()
+    // Xác định nguồn giỏ hàng đang Checkout.
+    private bool IsBuyNowCheckout()
     {
-        string? source = HttpContext.Session.GetString("CheckoutSource");
-
-        return source == "BuyNow"
-            ? "BuyNowCart"
-            : "Cart";
+        return HttpContext.Session.GetString("CheckoutSource")
+            == "BuyNow";
     }
 
     // Lấy giỏ hàng theo nguồn Checkout.
-    private List<CartItem> GetCart()
-    {
-        string cartKey = GetCheckoutCartKey();
-
-        var data = HttpContext.Session.GetString(cartKey);
-
-        return data == null
-            ? new List<CartItem>()
-            : JsonSerializer.Deserialize<List<CartItem>>(data)
-                ?? new List<CartItem>();
-    }
-
-    // Lưu giỏ hàng theo nguồn Checkout.
-    private void SaveCart(List<CartItem> cart)
-    {
-        string cartKey = GetCheckoutCartKey();
-
-        HttpContext.Session.SetString(
-            cartKey,
-            JsonSerializer.Serialize(cart));
-    }
-
-    // Xóa giỏ hàng đã Checkout thành công.
-    private void ClearCheckoutCart()
-    {
-        string cartKey = GetCheckoutCartKey();
-
-        HttpContext.Session.Remove(cartKey);
-        HttpContext.Session.Remove("CheckoutSource");
-    }
-
-
     private async Task<List<CartItem>> GetCartWithCurrentPricesAsync()
     {
-        var cart = GetCart();
+        // Buy Now luôn đọc từ Session riêng.
+        if (IsBuyNowCheckout())
+        {
+            var data = HttpContext.Session.GetString("BuyNowCart");
 
+            var buyNowCart = data == null
+                ? new List<CartItem>()
+                : JsonSerializer.Deserialize<List<CartItem>>(data)
+                    ?? new List<CartItem>();
+
+            return await RefreshCartPricesAsync(buyNowCart);
+        }
+
+        // Giỏ chính: người đăng nhập đọc từ DB.
+        var username = HttpContext.Session.GetString("Username");
+
+        if (!string.IsNullOrEmpty(username))
+        {
+            var dbCart = await _context.ShoppingCarts
+                .Include(c => c.Items)
+                    .ThenInclude(i => i.Shoes)
+                .FirstOrDefaultAsync(c => c.Username == username);
+
+            if (dbCart == null)
+                return new List<CartItem>();
+
+            var cart = dbCart.Items
+                .Where(i => i.Shoes != null)
+                .Select(i => new CartItem
+                {
+                    ProductId = i.ProductId,
+                    ShoesName = i.Shoes!.ShoesName,
+                    ImageUrl = i.Shoes.ImageUrl,
+                    Price = i.Shoes.Price,
+                    SalePercentage = i.Shoes.SalePercentage,
+                    Quantity = i.Quantity
+                })
+                .ToList();
+
+            return await RefreshCartPricesAsync(cart);
+        }
+
+        // Khách chưa đăng nhập: đọc Session.
+        var sessionData = HttpContext.Session.GetString("Cart");
+
+        var guestCart = sessionData == null
+            ? new List<CartItem>()
+            : JsonSerializer.Deserialize<List<CartItem>>(sessionData)
+                ?? new List<CartItem>();
+
+        return await RefreshCartPricesAsync(guestCart);
+    }
+
+    // Đồng bộ thông tin sản phẩm và giá mới nhất.
+    private async Task<List<CartItem>> RefreshCartPricesAsync(
+        List<CartItem> cart)
+    {
         if (!cart.Any())
             return cart;
 
@@ -90,8 +110,7 @@ public class CheckoutController : Controller
             .ToListAsync();
 
         var shoesDictionary = shoesList.ToDictionary(
-            s => s.ProductId
-        );
+            s => s.ProductId);
 
         foreach (var item in cart.ToList())
         {
@@ -108,10 +127,43 @@ public class CheckoutController : Controller
             item.SalePercentage = shoes.SalePercentage;
         }
 
-        SaveCart(cart);
-
         return cart;
     }
+
+    // Xóa đúng giỏ hàng sau khi tạo đơn thành công.
+    private async Task ClearCheckoutCartAsync()
+    {
+        if (IsBuyNowCheckout())
+        {
+            HttpContext.Session.Remove("BuyNowCart");
+        }
+        else
+        {
+            var username = HttpContext.Session.GetString("Username");
+
+            if (!string.IsNullOrEmpty(username))
+            {
+                var dbCart = await _context.ShoppingCarts
+                    .Include(c => c.Items)
+                    .FirstOrDefaultAsync(c => c.Username == username);
+
+                if (dbCart != null)
+                {
+                    _context.ShoppingCartItems.RemoveRange(dbCart.Items);
+                    dbCart.UpdatedAt = DateTime.Now;
+
+                    await _context.SaveChangesAsync();
+                }
+            }
+            else
+            {
+                HttpContext.Session.Remove("Cart");
+            }
+        }
+
+        HttpContext.Session.Remove("CheckoutSource");
+    }
+
 
     private static bool TryParseOrderId(
     string transactionRef,
@@ -131,8 +183,17 @@ public class CheckoutController : Controller
     // =========================
 
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(string? source)
     {
+        if (source == "BuyNow" || source == "Cart")
+        {
+            HttpContext.Session.SetString("CheckoutSource", source);
+        }
+        else if (HttpContext.Session.GetString("CheckoutSource") == null)
+        {
+            HttpContext.Session.SetString("CheckoutSource", "Cart");
+        }
+
         var username = HttpContext.Session.GetString("Username");
 
         if (username == null)
@@ -153,14 +214,12 @@ public class CheckoutController : Controller
             return RedirectToAction("Index", "Cart");
         }
 
-        // Lấy sổ địa chỉ của user đang đăng nhập
         var addresses = await _context.Addresses
             .Where(a => a.Username == username)
             .OrderByDescending(a => a.IsDefault)
             .ThenByDescending(a => a.AddressId)
             .ToListAsync();
 
-        // Gửi danh sách địa chỉ sang View
         ViewBag.Addresses = addresses;
 
         return View(cart);
@@ -671,7 +730,7 @@ public class CheckoutController : Controller
             await transaction.CommitAsync();
 
             // Chỉ xóa giỏ hàng đang Checkout.
-            ClearCheckoutCart();
+            await ClearCheckoutCartAsync();
 
             if (paymentMethod == "VNPay")
             {
