@@ -92,7 +92,233 @@
     </div>
 </div>
 
-<!-- 3. Catalog Section Anchor -->
+@{
+    var newArrivals =
+        ViewBag.NewArrivals as List<SoleStride.Models.HomeProductViewModel>
+        ?? new List<SoleStride.Models.HomeProductViewModel>();
+
+    var topRated =
+        ViewBag.TopRated as List<SoleStride.Models.HomeProductViewModel>
+        ?? new List<SoleStride.Models.HomeProductViewModel>();
+
+    var bestSellers =
+        ViewBag.BestSellers as List<SoleStride.Models.HomeProductViewModel>
+        ?? new List<SoleStride.Models.HomeProductViewModel>();
+}
+
+<!-- 3. New Arrivals -->
+@if (newArrivals.Any())
+{
+    <section class="featured-section">
+        <div class="featured-section-heading">
+            <div>
+                <span class="featured-eyebrow">JUST DROPPED</span>
+                <h2>New Arrivals</h2>
+                <p>Discover the latest additions to our collection.</p>
+            </div>
+
+            <div class="carousel-controls">
+                <button type="button" class="carousel-btn"
+                        data-carousel-prev="newArrivals"
+                        aria-label="Previous products">
+                    <i class="bi bi-arrow-left"></i>
+                </button>
+                <button type="button" class="carousel-btn"
+                        data-carousel-next="newArrivals"
+                        aria-label="Next products">
+                    <i class="bi bi-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="featured-carousel" id="newArrivals">
+            <div class="featured-carousel-track">
+                @foreach (var item in newArrivals)
+                {
+                    var salePrice = item.Shoes.SalePercentage.HasValue && item.Shoes.SalePercentage.Value > 0
+                        ? decimal.Round(
+                            item.Shoes.Price * (1 - (decimal)item.Shoes.SalePercentage.Value / 100m),
+                            0,
+                            MidpointRounding.AwayFromZero)
+                        : item.Shoes.Price;
+                    <div class="featured-carousel-item">
+                        <a class="featured-product-card"
+                           href="@Url.Action("DetailsBySlug", "Shoes", new { slug = item.Shoes.Slug })">
+                            <div class="featured-product-image">
+                                @if (!string.IsNullOrEmpty(item.Shoes.ImageUrl))
+                                {
+                                    <img src="@item.Shoes.ImageUrl"
+                                         alt="@item.Shoes.ShoesName"
+                                         loading="lazy" />
+                                }
+                                else
+                                {
+                                    <span>No Image</span>
+                                }
+                                <span class="featured-tag">NEW</span>
+                            </div>
+
+                            <div class="featured-product-info">
+                                <span class="featured-category">
+                                    @(item.Shoes.Category?.CategoryName ?? "Footwear")
+                                </span>
+                                <h3>@item.Shoes.ShoesName</h3>
+                                <div class="featured-price">
+                                    @if (item.Shoes.SalePercentage.HasValue && item.Shoes.SalePercentage.Value > 0)
+                                    {
+                                        <span class="featured-price-sale">@salePrice.ToString("N0") VND</span>
+                                        <span class="featured-price-original">@item.Shoes.Price.ToString("N0") VND</span>
+                                        <span class="featured-discount">-@item.Shoes.SalePercentage.Value%</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="featured-price-regular">@item.Shoes.Price.ToString("N0") VND</span>
+                                    }
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+<!-- 4. Top Rated -->
+@if (topRated.Any())
+{
+    <section class="featured-section">
+        <div class="featured-section-heading">
+            <div>
+                <span class="featured-eyebrow">CUSTOMER FAVORITES</span>
+                <h2>Top Rated</h2>
+                <p>Highly rated shoes loved by our customers.</p>
+            </div>
+        </div>
+
+        <div class="featured-product-grid">
+            @foreach (var item in topRated)
+            {
+                var salePrice = item.Shoes.SalePercentage.HasValue && item.Shoes.SalePercentage.Value > 0
+                    ? decimal.Round(
+                        item.Shoes.Price * (1 - (decimal)item.Shoes.SalePercentage.Value / 100m),
+                        0,
+                        MidpointRounding.AwayFromZero)
+                    : item.Shoes.Price;
+                <a class="featured-product-card"
+                   href="@Url.Action("DetailsBySlug", "Shoes", new { slug = item.Shoes.Slug })">
+                    <div class="featured-product-image">
+                        @if (!string.IsNullOrEmpty(item.Shoes.ImageUrl))
+                        {
+                            <img src="@item.Shoes.ImageUrl"
+                                 alt="@item.Shoes.ShoesName"
+                                 loading="lazy" />
+                        }
+                        else
+                        {
+                            <span>No Image</span>
+                        }
+                        <span class="featured-tag">TOP RATED</span>
+                    </div>
+
+                    <div class="featured-product-info">
+                        <span class="featured-category">
+                            @(item.Shoes.Category?.CategoryName ?? "Footwear")
+                        </span>
+                        <h3>@item.Shoes.ShoesName</h3>
+
+                        <div class="featured-rating">
+                            <i class="bi bi-star-fill"></i>
+                            <strong>@item.AverageRating?.ToString("0.0")</strong>
+                            <span>(@item.ReviewCount reviews)</span>
+                        </div>
+
+                        <div class="featured-pricing">
+                            @if (item.Shoes.SalePercentage.HasValue && item.Shoes.SalePercentage.Value > 0)
+                            {
+                                <span class="featured-price-sale">@salePrice.ToString("N0") VND</span>
+                                <span class="featured-price-original">@item.Shoes.Price.ToString("N0") VND</span>
+                                <span class="featured-discount">-@item.Shoes.SalePercentage.Value%</span>
+                            }
+                            else
+                            {
+                                <span class="featured-price-regular">@item.Shoes.Price.ToString("N0") VND</span>
+                            }
+                        </div>
+                    </div>
+                </a>
+            }
+        </div>
+    </section>
+}
+
+<!-- 5. Best Sellers -->
+@if (bestSellers.Any())
+{
+    <section class="featured-section">
+        <div class="featured-section-heading">
+            <div>
+                <span class="featured-eyebrow">MOST POPULAR</span>
+                <h2>Best Sellers</h2>
+                <p>The shoes our customers purchase the most.</p>
+            </div>
+        </div>
+
+        <div class="featured-product-grid">
+            @foreach (var item in bestSellers)
+            {
+                var salePrice = item.Shoes.SalePercentage.HasValue && item.Shoes.SalePercentage.Value > 0
+                    ? decimal.Round(
+                        item.Shoes.Price * (1 - (decimal)item.Shoes.SalePercentage.Value / 100m),
+                        0,
+                        MidpointRounding.AwayFromZero)
+                    : item.Shoes.Price;
+
+                <a class="featured-product-card"
+                   href="@Url.Action("DetailsBySlug", "Shoes", new { slug = item.Shoes.Slug })">
+                    <div class="featured-product-image">
+                        @if (!string.IsNullOrEmpty(item.Shoes.ImageUrl))
+                        {
+                            <img src="@item.Shoes.ImageUrl"
+                                 alt="@item.Shoes.ShoesName"
+                                 loading="lazy" />
+                        }
+                        else
+                        {
+                            <span>No Image</span>
+                        }
+                        <span class="featured-tag">BEST SELLER</span>
+                    </div>
+
+                    <div class="featured-product-info">
+                        <span class="featured-category">
+                            @(item.Shoes.Category?.CategoryName ?? "Footwear")
+                        </span>
+                        <h3>@item.Shoes.ShoesName</h3>
+                        <div class="featured-sold">
+                            <i class="bi bi-fire"></i>
+                            @item.QuantitySold sold
+                        </div>
+                        <div class="featured-pricing">
+                            @if (item.Shoes.SalePercentage.HasValue && item.Shoes.SalePercentage.Value > 0)
+                            {
+                                <span class="featured-price-sale">@salePrice.ToString("N0") VND</span>
+                                <span class="featured-price-original">@item.Shoes.Price.ToString("N0") VND</span>
+                                <span class="featured-discount">-@item.Shoes.SalePercentage.Value%</span>
+                            }
+                            else
+                            {
+                                <span class="featured-price-regular">@item.Shoes.Price.ToString("N0") VND</span>
+                            }
+                        </div>
+                    </div>
+                </a>
+            }
+        </div>
+    </section>
+}
+
+<!-- 6. Catalog Section Anchor -->
 <div id="productCatalog" class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <div>
         <h2 class="h3 fw-bold mb-1">Explore Collection</h2>
@@ -117,7 +343,7 @@
     }
 </div>
 
-<!-- 4. Filter Toolbar -->
+<!-- 7. Filter Toolbar -->
 <div class="filter-toolbar">
     <form asp-controller="Home" asp-action="Index" method="get">
         <div class="filter-grid">
@@ -202,7 +428,7 @@
     </form>
 </div>
 
-<!-- 5. Product Cards Grid -->
+<!-- 8. Product Cards Grid -->
 @if (!Model.Any())
 {
     <div class="card-custom text-center py-5 px-3">
@@ -297,12 +523,12 @@ else
                         <div class="price-section">
                             @if (item.Shoes.SalePercentage.HasValue && item.Shoes.SalePercentage > 0)
                             {
-                                <span class="price-sale">@salePrice.ToString("0") VND</span>
-                                <span class="price-original">@item.Shoes.Price.ToString("0") VND</span>
+                                <span class="price-sale">@salePrice.ToString("N0") VND</span>
+                                <span class="price-original">@item.Shoes.Price.ToString("N0") VND</span>
                             }
                             else
                             {
-                                <span class="price-regular">@item.Shoes.Price.ToString("0") VND</span>
+                                <span class="price-regular">@item.Shoes.Price.ToString("N0") VND</span>
                             }
                         </div>
 

@@ -177,13 +177,13 @@
                 <div class="detail-price-box">
                     @if (Model.SalePercentage.HasValue && Model.SalePercentage > 0)
                     {
-                        <span class="detail-price-main">@salePrice.ToString("0") VND</span>
-                        <span class="detail-price-strike">@Model.Price.ToString("0") VND</span>
+                        <span class="detail-price-main">@salePrice.ToString("N0") VND</span>
+                        <span class="detail-price-strike">@Model.Price.ToString("N0") VND</span>
                         <span class="badge bg-danger text-white ms-2" style="font-size:0.8rem;">Save @Model.SalePercentage.Value%</span>
                     }
                     else
                     {
-                        <span class="detail-price-main" style="color:var(--text-main);">@Model.Price.ToString("0") VND</span>
+                        <span class="detail-price-main" style="color:var(--text-main);">@Model.Price.ToString("N0") VND</span>
                     }
                 </div>
 
@@ -231,12 +231,33 @@
                         </div>
 
                         <div class="flex-grow-1" style="padding-top:1.6rem;">
-                            <button type="submit" class="btn-brand w-100" style="padding:0.75rem 1.5rem; font-size:1rem;">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
-                                    <path d="M0 1.5A.5.5 0 0 1 .5 1H2a.5.5 0 0 1 .485.379L2.89 3H14.5a.5.5 0 0 1 .491.592l-1.5 8A.5.5 0 0 1 13 12H4a.5.5 0 0 1-.491-.408L2.01 3.607 1.61 2H.5a.5.5 0 0 1-.5-.5M3.102 4l1.313 7h8.17l1.313-7zM5 12a2 2 0 1 0 0 4 2 2 0 0 0 0-4m7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4m-7 1a1 1 0 1 1 0 2 1 1 0 0 1 0-2m7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2"/>
-                                </svg>
-                                <span>Add to Shopping Cart</span>
-                            </button>
+                            <!-- Add To Cart -->
+                            <form asp-controller="Cart"
+                                  asp-action="AddToCart"
+                                  method="post">
+
+                                <input type="hidden" name="productId" value="@Model.ProductId" />
+                                <input type="hidden" name="quantity" value="1" />
+
+                                <button type="submit" class="btn-card-cart">
+                                    <i class="bi bi-cart-plus-fill"></i>
+                                    <span>Add to Cart</span>
+                                </button>
+                            </form>
+
+                            <!-- Buy Now -->
+                            <form asp-controller="Cart"
+                                  asp-action="BuyNow"
+                                  method="post">
+
+                                <input type="hidden" name="productId" value="@Model.ProductId" />
+                                <input type="hidden" name="quantity" value="1" />
+
+                                <button type="submit" class="btn-card-cart btn-card-buy">
+                                    <i class="bi bi-lightning-fill"></i>
+                                    <span>Buy Now</span>
+                                </button>
+                            </form>
                         </div>
                     </div>
                 </form>
