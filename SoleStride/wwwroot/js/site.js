@@ -15,10 +15,200 @@ document.addEventListener('DOMContentLoaded', function () {
                 input.type = 'password';
                 this.classList.remove('active');
             }
-        });
+        });            
     });
 
-        // 4. Footer Map - Handle Leaflet Tile Accessibility
+    // 2. New Arrivals Carousel
+    const carousel = document.getElementById('newArrivals');
+
+    if (carousel) {
+        const track = carousel.querySelector('.featured-carousel-track');
+
+        if (track) {
+            const originalItems = Array.from(track.children);
+
+            if (originalItems.length > 1) {
+                const reducedMotion = window.matchMedia(
+                    '(prefers-reduced-motion: reduce)'
+                );
+
+                let currentIndex = 0;
+                let visibleItems = 4;
+                let autoPlay = null;
+                let isPaused = false;
+                let startX = 0;
+
+                function getVisibleItems() {
+                    if (window.innerWidth <= 479) return 1;
+                    if (window.innerWidth <= 767) return 2;
+                    if (window.innerWidth <= 991) return 2;
+                    return 4;
+                }
+
+                function updateCarousel(animate = true) {
+                    const firstItem = track.querySelector(
+                        '.featured-carousel-item'
+                    );
+
+                    if (!firstItem) return;
+
+                    const gap = parseFloat(
+                        getComputedStyle(track).gap
+                    ) || 0;
+
+                    const step =
+                        firstItem.getBoundingClientRect().width + gap;
+
+                    track.style.transition =
+                        animate && !reducedMotion.matches
+                            ? 'transform 600ms cubic-bezier(0.22, 1, 0.36, 1)'
+                            : 'none';
+
+                    track.style.transform =
+                        `translateX(-${currentIndex * step}px)`;
+                }
+
+                function setupCarousel() {
+                    track.querySelectorAll('[data-carousel-clone]')
+                        .forEach(item => item.remove());
+
+                    visibleItems = getVisibleItems();
+
+                    // Clone products to create an infinite loop
+                    for (
+                        let i = 0;
+                        i < Math.min(visibleItems, originalItems.length);
+                        i++
+                    ) {
+                        const clone = originalItems[i].cloneNode(true);
+                        clone.setAttribute('data-carousel-clone', 'true');
+                        track.appendChild(clone);
+                    }
+
+                    currentIndex = 0;
+                    updateCarousel(false);
+                }
+
+                function nextSlide() {
+                    currentIndex++;
+                    updateCarousel(true);
+                }
+
+                function previousSlide() {
+                    if (currentIndex <= 0) {
+                        currentIndex = originalItems.length;
+                        updateCarousel(false);
+                    }
+
+                    currentIndex--;
+                    updateCarousel(true);
+                }
+
+                // Reset to the beginning after reaching cloned products
+                track.addEventListener('transitionend', function (e) {
+                    if (
+                        e.propertyName === 'transform' &&
+                        currentIndex >= originalItems.length
+                    ) {
+                        currentIndex = 0;
+                        updateCarousel(false);
+                    }
+                });
+
+                function stopAutoPlay() {
+                    if (autoPlay) {
+                        clearInterval(autoPlay);
+                        autoPlay = null;
+                    }
+                }
+
+                function startAutoPlay() {
+                    stopAutoPlay();
+
+                    if (reducedMotion.matches) return;
+
+                    autoPlay = setInterval(function () {
+                        if (!isPaused) {
+                            nextSlide();
+                        }
+                    }, 4500);
+                }
+
+                // Pause automatic movement on hover
+                carousel.addEventListener('mouseenter', function () {
+                    isPaused = true;
+                });
+
+                carousel.addEventListener('mouseleave', function () {
+                    isPaused = false;
+                });
+
+                // Mobile swipe
+                carousel.addEventListener('touchstart', function (e) {
+                    startX = e.touches[0].clientX;
+                    isPaused = true;
+                }, { passive: true });
+
+                carousel.addEventListener('touchend', function (e) {
+                    const difference =
+                        startX - e.changedTouches[0].clientX;
+
+                    if (Math.abs(difference) > 40) {
+                        if (difference > 0) {
+                            nextSlide();
+                        } else {
+                            previousSlide();
+                        }
+                    }
+
+                    isPaused = false;
+                }, { passive: true });
+
+                // Navigation buttons
+                const prevButton = document.querySelector(
+                    '[data-carousel-prev="newArrivals"]'
+                );
+
+                const nextButton = document.querySelector(
+                    '[data-carousel-next="newArrivals"]'
+                );
+
+                if (prevButton) {
+                    prevButton.addEventListener('click', previousSlide);
+                }
+
+                if (nextButton) {
+                    nextButton.addEventListener('click', nextSlide);
+                }
+
+                // Recalculate when screen size changes
+                let resizeTimeout;
+
+                window.addEventListener('resize', function () {
+                    clearTimeout(resizeTimeout);
+
+                    resizeTimeout = setTimeout(function () {
+                        setupCarousel();
+                    }, 150);
+                });
+
+                // Respect reduced motion preference
+                reducedMotion.addEventListener('change', function () {
+                    if (reducedMotion.matches) {
+                        stopAutoPlay();
+                        updateCarousel(false);
+                    } else {
+                        startAutoPlay();
+                    }
+                });
+
+                setupCarousel();
+                startAutoPlay();
+            }
+        }
+    }
+
+        // 3. Footer Map - Handle Leaflet Tile Accessibility
     const footerMap = document.getElementById('footerStoreMap');
 
     if (footerMap) {
@@ -50,7 +240,7 @@ document.addEventListener('DOMContentLoaded', function () {
         updateMapTileAccessibility();
     }
 
-    // 2. Quantity Stepper Controls
+    // 4. Quantity Stepper Controls
     document.querySelectorAll('.qty-step-btn').forEach(function (btn) {
         btn.addEventListener('click', function () {
             const input = this.parentElement.querySelector('input[type="number"]');
@@ -72,7 +262,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // 3. Global AJAX Add-To-Cart with Flying Orange Bubble & No Page Reload
+    // 5. Global AJAX Add-To-Cart with Flying Orange Bubble & No Page Reload
     document.addEventListener('submit', function (e) {
         const form = e.target;
         if (form && form.action && form.action.toLowerCase().includes('/cart/addtocart')) {

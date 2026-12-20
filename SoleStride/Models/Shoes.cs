@@ -9,6 +9,7 @@ namespace SoleStride.Models
     {
         [Key]
         public Guid ProductId { get; set; }
+        public DateTime CreatedAt { get; set; } = DateTime.Now;
 
         [Required]
         [StringLength(100)]

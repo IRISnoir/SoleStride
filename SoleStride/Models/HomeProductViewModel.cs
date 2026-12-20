@@ -19,5 +19,20 @@ namespace SoleStride.Models
         /// Number of shoes sold (Status = Sold)
         /// </summary>
         public int QuantitySold { get; set; }
+
+        public double? AverageRating { get; set; }
+
+        public int ReviewCount { get; set; }
+
+        public decimal FinalPrice =>
+        Shoes.SalePercentage.HasValue && Shoes.SalePercentage.Value > 0
+        ? decimal.Round(
+            Shoes.Price * (1m - (decimal)Shoes.SalePercentage.Value / 100m),
+            0,
+            MidpointRounding.AwayFromZero)
+        : Shoes.Price;
+
+        public bool IsOnSale =>
+            Shoes.SalePercentage.HasValue && Shoes.SalePercentage.Value > 0;
     }
 }

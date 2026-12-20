@@ -15,47 +15,57 @@ namespace SoleStride.Controllers
         }
 
 
+
         private async Task<List<HomeProductViewModel>> BuildHomeProductsAsync(
             List<Shoes> shoes)
         {
             if (shoes.Count == 0)
                 return new List<HomeProductViewModel>();
 
-            // Lấy ID của tất cả sản phẩm
             var productIds = shoes.Select(s => s.ProductId).ToList();
 
-            // Thống kê tồn kho của tất cả sản phẩm trong một truy vấn
+            // 1. Đếm tồn kho thực tế từ ShoeStocks.
             var stockCounts = await _context.ShoeStocks
                 .Where(s => productIds.Contains(s.ProductId))
                 .GroupBy(s => s.ProductId)
                 .Select(g => new
                 {
                     ProductId = g.Key,
-
                     QuantityAvailable = g.Count(s =>
-                        s.Status == ShoeStock.InventoryStatus.Available),
-
-                    QuantitySold = g.Count(s =>
-                        s.Status == ShoeStock.InventoryStatus.Sold)
+                        s.Status == ShoeStock.InventoryStatus.Available)
                 })
                 .ToDictionaryAsync(x => x.ProductId);
 
-            // Ghép dữ liệu tồn kho với sản phẩm
+            // 2. Tính số lượng bán từ OrderDetails,
+            // chỉ lấy đơn hàng không bị hủy.
+            var soldCounts = await _context.Orders
+                .Where(o => o.Status != "Cancelled")
+                .SelectMany(o => o.OrderDetails)
+                .Where(d => productIds.Contains(d.ProductId))
+                .GroupBy(d => d.ProductId)
+                .Select(g => new
+                {
+                    ProductId = g.Key,
+                    QuantitySold = g.Sum(d => d.Quantity)
+                })
+                .ToDictionaryAsync(x => x.ProductId);
+
+            // 3. Ghép dữ liệu vào HomeProductViewModel.
             var homeProducts = shoes.Select(shoe =>
             {
                 stockCounts.TryGetValue(shoe.ProductId, out var stock);
+                soldCounts.TryGetValue(shoe.ProductId, out var sold);
 
                 return new HomeProductViewModel
                 {
                     Shoes = shoe,
                     QuantityAvailable = stock?.QuantityAvailable ?? 0,
-                    QuantitySold = stock?.QuantitySold ?? 0
+                    QuantitySold = sold?.QuantitySold ?? 0
                 };
             }).ToList();
 
             return homeProducts;
         }
-
 
         public async Task<IActionResult> Index(
             string? categoryId,
@@ -101,7 +111,7 @@ namespace SoleStride.Controllers
                 "price_asc" => query.OrderBy(s => s.Price),
                 "price_desc" => query.OrderByDescending(s => s.Price),
                 "name_desc" => query.OrderByDescending(s => s.ShoesName),
-                "newest" => query.OrderByDescending(s => s.ProductId),
+                "newest" => query.OrderByDescending(s => s.CreatedAt),
                 _ => query.OrderBy(s => s.ShoesName)
             };
 
@@ -121,6 +131,116 @@ namespace SoleStride.Controllers
 
             // Create view models with stock data for each shoe           
             var homeProducts = await BuildHomeProductsAsync(shoes);
+
+            // ==========================================
+            // NEW ARRIVALS: 5 sản phẩm mới nhất
+            // ==========================================
+            var newArrivalShoes = await _context.Shoes
+                .Include(s => s.Category)
+                .OrderByDescending(s => s.CreatedAt)
+                .Take(5)
+                .ToListAsync();
+
+            ViewBag.NewArrivals =
+                await BuildHomeProductsAsync(newArrivalShoes);
+
+
+            // ==========================================
+            // TOP RATED: 3 sản phẩm được đánh giá cao nhất
+            // Chỉ tính những review đang hiển thị
+            // ==========================================
+            var topRatedStats = await _context.ProductReviews
+                .Where(r => r.IsVisible)
+                .GroupBy(r => r.ProductId)
+                .Select(g => new
+                {
+                    ProductId = g.Key,
+                    AverageRating = g.Average(r => (double)r.Rating),
+                    ReviewCount = g.Count()
+                })
+                .OrderByDescending(x => x.AverageRating)
+                .ThenByDescending(x => x.ReviewCount)
+                .Take(3)
+                .ToListAsync();
+
+            var topRatedIds = topRatedStats
+                .Select(x => x.ProductId)
+                .ToList();
+
+            var topRatedShoes = await _context.Shoes
+                .Include(s => s.Category)
+                .Where(s => topRatedIds.Contains(s.ProductId))
+                .ToListAsync();
+
+            var topRatedProducts = await BuildHomeProductsAsync(topRatedShoes);
+
+            foreach (var product in topRatedProducts)
+            {
+                var rating = topRatedStats.First(
+                    x => x.ProductId == product.Shoes.ProductId);
+
+                product.AverageRating = rating.AverageRating;
+                product.ReviewCount = rating.ReviewCount;
+            }
+
+            // Sắp xếp lại theo thứ tự điểm đánh giá
+            topRatedProducts = topRatedStats
+                .Select(x => topRatedProducts.First(
+                    p => p.Shoes.ProductId == x.ProductId))
+                .ToList();
+
+            ViewBag.TopRated = topRatedProducts;
+
+
+
+            // ==========================================
+            // BEST SELLERS: 3 sản phẩm bán chạy nhất
+            // Tính toàn thời gian từ OrderDetails
+            // Loại trừ đơn hàng đã hủy
+            // ==========================================
+            var bestSellerStats = await (
+                from detail in _context.OrderDetails
+                join order in _context.Orders
+                    on detail.OrderId equals order.OrderId
+                where order.Status != "Cancelled"
+                group detail by detail.ProductId into g
+                select new
+                {
+                    ProductId = g.Key,
+                    QuantitySold = g.Sum(d => d.Quantity)
+                })
+                .OrderByDescending(x => x.QuantitySold)
+                .ThenBy(x => x.ProductId)
+                .Take(3)
+                .ToListAsync();
+
+            var bestSellerIds = bestSellerStats
+                .Select(x => x.ProductId)
+                .ToList();
+
+            var bestSellerShoes = await _context.Shoes
+                .Include(s => s.Category)
+                .Where(s => bestSellerIds.Contains(s.ProductId))
+                .ToListAsync();
+
+            var bestSellerProducts = await BuildHomeProductsAsync(bestSellerShoes);
+
+            // Sắp xếp lại theo số lượng bán từ OrderDetails
+            // Đồng thời ghi đè QuantitySold để hiển thị đúng số liệu
+            bestSellerProducts = bestSellerStats
+                .Select(x =>
+                {
+                    var product = bestSellerProducts.First(
+                        p => p.Shoes.ProductId == x.ProductId);
+
+                    product.QuantitySold = x.QuantitySold;
+
+                    return product;
+                })
+                .ToList();
+
+            ViewBag.BestSellers = bestSellerProducts;
+
 
             var currentRole = HttpContext.Session.GetString("Role");
             if (currentRole == "Admin" || currentRole == "Staff")
