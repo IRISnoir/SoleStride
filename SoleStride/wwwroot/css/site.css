@@ -4131,3 +4131,44 @@ button[aria-expanded="true"] .preview-chevron {
     object-fit: cover;
     padding: 0;
 }
+
+/* Recent Orders - Status Badges */
+.order-status-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
+/* Delivered - Xanh lá */
+.order-status-badge.status-delivered {
+    background-color: #198754;
+    color: #fff;
+}
+
+/* Shipped - Xanh cyan */
+.order-status-badge.status-shipped {
+    background-color: #0dcaf0;
+    color: #fff;
+}
+
+/* Processing - Xanh dương */
+.order-status-badge.status-processing {
+    background-color: #0d6efd;
+    color: #fff;
+}
+
+/* Cancelled - Đỏ */
+.order-status-badge.status-cancelled {
+    background-color: #dc3545;
+    color: #fff;
+}
+
+/* Pending - Vàng */
+.order-status-badge.status-pending {
+    background-color: #ffc107;
+    color: #212529;
+}

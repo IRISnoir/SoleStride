@@ -119,9 +119,9 @@
                                         </div>
                                     </div>
                                 </td>
-                                <td>@detail.Price.ToString("0") VND</td>
+                                <td>@detail.Price.ToString("N0") VND</td>
                                 <td>@detail.Quantity</td>
-                                <td class="text-end fw-bold text-dark">@((detail.Price * detail.Quantity).ToString("0")) VND</td>
+                                <td class="text-end fw-bold text-dark">@((detail.Price * detail.Quantity).ToString("N0")) VND</td>
                             </tr>
                         }
                     </tbody>
@@ -130,7 +130,7 @@
 
             <div class="d-flex justify-content-between align-items-center pt-3 mt-3 border-top">
                 <span class="text-muted">Order Total</span>
-                <span class="h4 fw-bold mb-0 text-dark" style="color:var(--accent) !important;">@Model.TotalAmount.ToString("0") VND</span>
+                <span class="h4 fw-bold mb-0 text-dark" style="color:var(--accent) !important;">@Model.TotalAmount.ToString("N0") VND</span>
             </div>
         </div>
     </div>
