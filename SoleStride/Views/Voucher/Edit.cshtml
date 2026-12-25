@@ -1,0 +1,315 @@
+﻿@model SoleStride.ViewModels.VoucherViewModel
+
+@{
+    ViewData["Title"] = "Edit Voucher";
+}
+
+<div class="page-header">
+    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28"
+         fill="currentColor" viewBox="0 0 16 16" style="color:#6c757d;">
+        <path d="M15.502 1.94a.5.5 0 0 1 0 .706l-1.5 1.5a.5.5 0 0 1-.707 0l-1.5-1.5a.5.5 0 0 1 .707-.708L13.5 2.207V4.5a.5.5 0 0 1-.5.5h-1.5a.5.5 0 0 1-.5-.5V2.793l-1.146 1.147a.5.5 0 1 1-.708-.708l1.5-1.5a.5.5 0 0 1 .707 0l1.5 1.5a.5.5 0 0 1-.707.708L13.5 2.207V4.5"/>
+    </svg>
+    <h1>Edit Voucher</h1>
+</div>
+
+<p class="page-subtitle">
+    Update the voucher details and discount settings below.
+</p>
+
+<div class="form-card">
+
+    <form asp-action="Edit" asp-route-id="@Model.VoucherId" method="post">
+
+        @Html.AntiForgeryToken()
+
+        <div asp-validation-summary="ModelOnly"
+             class="text-danger-custom"></div>
+
+        <input type="hidden" asp-for="VoucherId" />
+
+        <!-- Voucher Information -->
+        <div class="form-section">
+
+            <div class="form-section-title">Voucher Information</div>
+
+            <div class="form-row">
+
+                <div class="mb-3">
+                    <label asp-for="Code" class="form-label-custom"></label>
+
+                    <input asp-for="Code"
+                           class="form-control form-control-custom"
+                           placeholder="Example: SUMMER2026" />
+
+                    <span asp-validation-for="Code"
+                          class="text-danger-custom"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label-custom"></label>
+
+                    <input asp-for="Name"
+                           class="form-control form-control-custom"
+                           placeholder="Enter voucher name" />
+
+                    <span asp-validation-for="Name"
+                          class="text-danger-custom"></span>
+                </div>
+
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Description" class="form-label-custom"></label>
+
+                <textarea asp-for="Description"
+                          class="form-control form-control-custom"
+                          rows="3"
+                          placeholder="Describe this voucher..."></textarea>
+
+                <span asp-validation-for="Description"
+                      class="text-danger-custom"></span>
+            </div>
+
+        </div>
+
+        <!-- Discount Configuration -->
+        <div class="form-section">
+
+            <div class="form-section-title">Discount Configuration</div>
+
+            <div class="form-row">
+
+                <div class="mb-3">
+                    <label asp-for="DiscountType"
+                           class="form-label-custom"></label>
+
+                    <select asp-for="DiscountType"
+                            class="form-control form-control-custom"
+                            id="discountType">
+                        <option value="0">Percentage (%)</option>
+                        <option value="1">Fixed Amount (VND)</option>
+                    </select>
+
+                    <span asp-validation-for="DiscountType"
+                          class="text-danger-custom"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="DiscountValue"
+                           class="form-label-custom"></label>
+
+                    <input asp-for="DiscountValue"
+                           type="number"
+                           min="0.01"
+                           step="0.01"
+                           class="form-control form-control-custom"
+                           id="discountValue" />
+
+                    <span asp-validation-for="DiscountValue"
+                          class="text-danger-custom"></span>
+
+                    <small class="text-muted" id="discountHint">
+                        Enter percentage from 0.01 to 100.
+                    </small>
+                </div>
+
+            </div>
+
+            <div class="form-row">
+
+                <div class="mb-3">
+                    <label asp-for="MinOrderAmount"
+                           class="form-label-custom"></label>
+
+                    <div class="input-group">
+                        <input asp-for="MinOrderAmount"
+                               type="number"
+                               min="0"
+                               step="1000"
+                               class="form-control form-control-custom" />
+
+                        <span class="input-group-text"
+                              style="border-radius:0 10px 10px 0; border:1px solid #e9ecef; background:#f8f9fa;">
+                            VND
+                        </span>
+                    </div>
+
+                    <span asp-validation-for="MinOrderAmount"
+                          class="text-danger-custom"></span>
+                </div>
+
+                <div class="mb-3" id="maxDiscountGroup">
+                    <label asp-for="MaxDiscountAmount"
+                           class="form-label-custom"></label>
+
+                    <div class="input-group">
+                        <input asp-for="MaxDiscountAmount"
+                               type="number"
+                               min="0.01"
+                               step="1000"
+                               class="form-control form-control-custom" />
+
+                        <span class="input-group-text"
+                              style="border-radius:0 10px 10px 0; border:1px solid #e9ecef; background:#f8f9fa;">
+                            VND
+                        </span>
+                    </div>
+
+                    <span asp-validation-for="MaxDiscountAmount"
+                          class="text-danger-custom"></span>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Usage & Validity -->
+        <div class="form-section">
+
+            <div class="form-section-title">Usage & Validity</div>
+
+            <div class="form-row">
+
+                <div class="mb-3">
+                    <label asp-for="StartDate"
+                           class="form-label-custom"></label>
+
+                    <input asp-for="StartDate"
+                           type="datetime-local"
+                           asp-format="{0:yyyy-MM-ddTHH:mm}"
+                           class="form-control form-control-custom" />
+
+                    <span asp-validation-for="StartDate"
+                          class="text-danger-custom"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="EndDate"
+                           class="form-label-custom"></label>
+
+                    <input asp-for="EndDate"
+                           type="datetime-local"
+                           asp-format="{0:yyyy-MM-ddTHH:mm}"
+                           class="form-control form-control-custom" />
+
+                    <span asp-validation-for="EndDate"
+                          class="text-danger-custom"></span>
+                </div>
+
+            </div>
+
+            <div class="form-row">
+
+                <div class="mb-3">
+                    <label asp-for="UsageLimit"
+                           class="form-label-custom"></label>
+
+                    <input asp-for="UsageLimit"
+                           type="number"
+                           min="1"
+                           class="form-control form-control-custom" />
+
+                    <span asp-validation-for="UsageLimit"
+                          class="text-danger-custom"></span>
+
+                    <small class="text-muted">
+                        Total allowed usage of this voucher.
+                    </small>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label-custom">Times Used</label>
+
+                    <input type="text"
+                           value="@ViewBag.UsedCount"
+                           class="form-control form-control-custom"
+                           readonly />
+
+                    <small class="text-muted">
+                        This value is managed automatically by the system.
+                    </small>
+                </div>
+
+            </div>
+
+            <div class="form-check form-switch mt-2">
+                <input asp-for="IsActive"
+                       class="form-check-input"
+                       type="checkbox"
+                       role="switch" />
+
+                <label asp-for="IsActive"
+                       class="form-check-label fw-semibold">
+                    Activate Voucher
+                </label>
+
+                <div class="text-muted small">
+                    Allow customers to use this voucher when valid.
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Actions -->
+        <div class="d-flex gap-2 mt-4 pt-3"
+             style="border-top:1px solid #f1f3f5;">
+
+            <button type="submit" class="btn btn-submit">
+                Save Changes
+            </button>
+
+            <a asp-action="Index" class="btn btn-back">
+                <svg xmlns="http://www.w3.org/2000/svg"
+                     width="16" height="16"
+                     fill="currentColor"
+                     viewBox="0 0 16 16">
+                    <path fill-rule="evenodd"
+                          d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8"/>
+                </svg>
+                Back to List
+            </a>
+
+        </div>
+
+    </form>
+</div>
+
+@section Scripts {
+
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const discountType = document.getElementById("discountType");
+            const maxDiscountGroup = document.getElementById("maxDiscountGroup");
+            const maxDiscountInput = document.getElementById("MaxDiscountAmount");
+            const discountHint = document.getElementById("discountHint");
+            const discountValue = document.getElementById("discountValue");
+
+            function updateDiscountFields() {
+
+                const isPercentage = discountType.value === "0";
+
+                maxDiscountGroup.style.display =
+                    isPercentage ? "" : "none";
+
+                discountHint.textContent = isPercentage
+                    ? "Enter percentage from 0.01 to 100."
+                    : "Enter a fixed discount amount in VND.";
+
+                discountValue.max = isPercentage
+                    ? "100"
+                    : "999999999999999";
+
+                if (!isPercentage) {
+                    maxDiscountInput.value = "";
+                }
+            }
+
+            discountType.addEventListener("change", updateDiscountFields);
+
+            updateDiscountFields();
+        });
+    </script>
+}

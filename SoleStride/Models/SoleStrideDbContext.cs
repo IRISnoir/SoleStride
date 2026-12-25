@@ -24,6 +24,10 @@ namespace SoleStride.Models
         public DbSet<ProductReview> ProductReviews { get; set; }
         public DbSet<Store> Stores { get; set; }
 
+        // Voucher Management
+        public DbSet<Voucher> Vouchers { get; set; }
+        public DbSet<VoucherUsage> VoucherUsages { get; set; }
+
         // Configure Database Constraints and Indexes
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -64,6 +68,42 @@ namespace SoleStride.Models
             modelBuilder.Entity<ShoppingCartItem>()
                 .HasIndex(i => new { i.CartId, i.ProductId })
                 .IsUnique();
+
+            // =====================================
+            // Voucher Management
+            // =====================================
+
+            // Voucher Code must be unique
+            modelBuilder.Entity<Voucher>()
+                .HasIndex(v => v.Code)
+                .IsUnique();
+
+            // Each username can use a specific voucher only once
+            modelBuilder.Entity<VoucherUsage>()
+                .HasIndex(v => new { v.VoucherId, v.Username })
+                .IsUnique();
+
+            // Voucher Usage -> Voucher
+            modelBuilder.Entity<VoucherUsage>()
+                .HasOne(vu => vu.Voucher)
+                .WithMany(v => v.VoucherUsages)
+                .HasForeignKey(vu => vu.VoucherId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Voucher Usage -> User
+            modelBuilder.Entity<VoucherUsage>()
+                .HasOne(vu => vu.User)
+                .WithMany()
+                .HasForeignKey(vu => vu.Username)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Voucher Usage -> Order
+            modelBuilder.Entity<VoucherUsage>()
+                .HasOne(vu => vu.Order)
+                .WithMany()
+                .HasForeignKey(vu => vu.OrderId)
+                .OnDelete(DeleteBehavior.Restrict);
+
         }
     }
 }
