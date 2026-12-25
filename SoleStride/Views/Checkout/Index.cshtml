@@ -2,8 +2,19 @@
 
 @{
     ViewData["Title"] = "Secure Checkout";
-    var addresses = ViewBag.Addresses as List<SoleStride.Models.Address> ?? new List<SoleStride.Models.Address>();
-    var totalAmount = Model?.Sum(i => i.Subtotal) ?? 0;
+
+    var addresses = ViewBag.Addresses as List<SoleStride.Models.Address>
+        ?? new List<SoleStride.Models.Address>();
+
+    var productSubtotal = ViewBag.ProductSubtotal != null
+        ? (decimal)ViewBag.ProductSubtotal
+        : Model?.Sum(i => i.Subtotal) ?? 0m;
+
+    var shippingFee = ViewBag.ShippingFee != null
+        ? (decimal)ViewBag.ShippingFee
+        : (productSubtotal >= 1000000m ? 0m : 50000m);
+
+    var totalAmount = productSubtotal + shippingFee;
 }
 
 <!-- Checkout Stepper Header -->
@@ -253,22 +264,35 @@
                             }
                             <div>
                                 <div class="fw-bold small text-dark">@item.ShoesName</div>
-                                <span class="text-muted small">Qty: @item.Quantity × @item.FinalPrice.ToString("0") VND</span>
+                                <span class="text-muted small">Qty: @item.Quantity × @item.FinalPrice.ToString("N0") VND</span>
                             </div>
                         </div>
-                        <span class="fw-bold small text-dark">@item.Subtotal.ToString("0") VND</span>
+                        <span class="fw-bold small text-dark">@item.Subtotal.ToString("N0") VND</span>
                     </div>
                 }
             </div>
 
             <div class="summary-row">
+                <span>Items Subtotal</span>
+                <span>@productSubtotal.ToString("N0") VND</span>
+            </div>
+
+            <div class="summary-row">
                 <span>Shipping Delivery</span>
-                <span class="text-success fw-bold">FREE EXPRESS</span>
+
+                @if (shippingFee == 0)
+                {
+                    <span class="text-success fw-bold">FREE EXPRESS</span>
+                }
+                else
+                {
+                    <span class="fw-bold">@shippingFee.ToString("N0") VND</span>
+                }
             </div>
 
             <div class="summary-row total">
                 <span>Total Due</span>
-                <span>@totalAmount.ToString("0") VND</span>
+                <span>@totalAmount.ToString("N0") VND</span>
             </div>
         </div>
 

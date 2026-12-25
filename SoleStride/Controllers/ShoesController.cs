@@ -136,7 +136,51 @@ public class ShoesController : Controller
         };
 
         var shoes = await query.ToListAsync();
-        var categories = await _context.Category.OrderBy(c => c.CategoryName).ToListAsync();
+
+        var productIds = shoes.Select(s => s.ProductId).ToList();
+
+        // 1. Đếm số lượng tồn kho thực tế
+        var stockCounts = await _context.ShoeStocks
+            .Where(s => productIds.Contains(s.ProductId))
+            .GroupBy(s => s.ProductId)
+            .Select(g => new
+            {
+                ProductId = g.Key,
+                QuantityAvailable = g.Count(s =>
+                    s.Status == ShoeStock.InventoryStatus.Available)
+            })
+            .ToDictionaryAsync(x => x.ProductId);
+
+        // 2. Tính số lượng đã bán, loại trừ đơn hàng bị hủy
+        var soldCounts = await _context.Orders
+            .Where(o => o.Status != "Cancelled")
+            .SelectMany(o => o.OrderDetails)
+            .Where(d => productIds.Contains(d.ProductId))
+            .GroupBy(d => d.ProductId)
+            .Select(g => new
+            {
+                ProductId = g.Key,
+                QuantitySold = g.Sum(d => d.Quantity)
+            })
+            .ToDictionaryAsync(x => x.ProductId);
+
+        // 3. Tạo HomeProductViewModel
+        var homeProducts = shoes.Select(shoe =>
+        {
+            stockCounts.TryGetValue(shoe.ProductId, out var stock);
+            soldCounts.TryGetValue(shoe.ProductId, out var sold);
+
+            return new HomeProductViewModel
+            {
+                Shoes = shoe,
+                QuantityAvailable = stock?.QuantityAvailable ?? 0,
+                QuantitySold = sold?.QuantitySold ?? 0
+            };
+        }).ToList();
+
+        var categories = await _context.Category
+            .OrderBy(c => c.CategoryName)
+            .ToListAsync();
 
         ViewBag.Categories = categories;
         ViewBag.SelectedCategoryId = categoryId;
@@ -160,7 +204,7 @@ public class ShoesController : Controller
             ViewBag.ProductsWithNewReviews = new HashSet<Guid>(productsWithNewReviews);
         }
 
-        return View(shoes);
+        return View(homeProducts);
     }
 
 

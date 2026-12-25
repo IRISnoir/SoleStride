@@ -21,6 +21,11 @@ namespace SoleStride.Models
             ErrorMessage = "Total amount cannot be negative.")]
         public decimal TotalAmount { get; set; }
 
+        [Required]
+        [Range(typeof(decimal), "0", "999999999999999",
+        ErrorMessage = "Shipping fee cannot be negative.")]
+        public decimal ShippingFee { get; set; } = 0;
+
         // Order fulfillment status
         [Required]
         [MaxLength(20)]

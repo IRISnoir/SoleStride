@@ -2,7 +2,17 @@
 
 @{
     ViewData["Title"] = "Shopping Cart";
+
     var totalAmount = Model?.Sum(i => i.Subtotal) ?? 0;
+
+    const decimal freeShippingThreshold = 1000000m;
+    const decimal shippingFeeDefault = 50000m;
+
+    var shippingFee = totalAmount >= freeShippingThreshold
+        ? 0m
+        : shippingFeeDefault;
+
+    var grandTotal = totalAmount + shippingFee;
 }
 
 <div class="mb-4">
@@ -43,12 +53,31 @@ else
     <div class="row g-4 align-items-start">
         <!-- 1. Left Column: Cart Items List -->
         <div class="col-lg-8">
-            <!-- Free Shipping Notice -->
             <div class="free-shipping-card">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16">
-                    <path d="M0 3.5A1.5 1.5 0 0 1 1.5 2h9A1.5 1.5 0 0 1 12 3.5V5h1.02a1.5 1.5 0 0 1 1.17.563l1.481 1.85a1.5 1.5 0 0 1 .329.938V10.5a1.5 1.5 0 0 1-1.5 1.5H14a2 2 0 1 1-4 0H5a2 2 0 1 1-4 0H.5a.5.5 0 0 1-.5-.5v-7z"/>
+                <svg xmlns="http://www.w3.org/2000/svg"
+                     width="20" height="20"
+                     fill="currentColor"
+                     viewBox="0 0 16 16">
+                    <path d="M0 3.5A1.5 1.5 0 0 1 1.5 2h9A1.5 1.5 0 0 1 12 3.5V5h1.02a1.5 1.5 0 0 1 1.17.563l1.481 1.85a1.5 1.5 0 0 1 .329.938V10.5a1.5 1.5 0 0 1-1.5 1.5H14a2 2 0 1 1-4 0H5a2 2 0 1 1-4 0H.5a.5.5 0 0 1-.5-.5v-7z" />
                 </svg>
-                <span><strong>Special Offer:</strong> Your cart qualifies for <strong>Free Express Shipping</strong> anywhere in the country!</span>
+
+                @if (shippingFee == 0)
+                {
+                    <span>
+                        <strong>Special Offer:</strong>
+                        Your cart qualifies for
+                        <strong>Free Express Shipping</strong>!
+                    </span>
+                }
+                else
+                {
+                    <span>
+                        <strong>Special Offer:</strong>
+                        Add another
+                        <strong>@((freeShippingThreshold - totalAmount).ToString("N0")) VND</strong>
+                        to get Free Express Shipping!
+                    </span>
+                }
             </div>
 
             <!-- Items Table Card -->
@@ -94,16 +123,16 @@ else
                                         @if (item.SalePercentage > 0)
                                         {
                                             <div class="text-danger fw-bold">
-                                                @item.FinalPrice.ToString("0") VND
+                                                @item.FinalPrice.ToString("N0") VND
                                             </div>
                                             <div class="text-muted text-decoration-line-through small">
-                                                @item.Price.ToString("0") VND
+                                                @item.Price.ToString("N0") VND
                                             </div>
                                         }
                                         else
                                         {
                                             <div class="fw-bold text-dark">
-                                                @item.Price.ToString("0") VND
+                                                @item.Price.ToString("N0") VND
                                             </div>
                                         }
                                     </td>
@@ -123,7 +152,7 @@ else
                                     <td>
                                         <span class="fw-bold cart-subtotal text-dark"
                                               data-price="@item.FinalPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)">
-                                            @item.Subtotal.ToString("0") VND
+                                            @item.Subtotal.ToString("N0") VND
                                         </span>
                                     </td>
                                     <td>
@@ -161,12 +190,16 @@ else
 
                 <div class="summary-row">
                     <span>Items Subtotal (@Model.Sum(i => i.Quantity) items)</span>
-                    <span id="cartSubtotalText">@totalAmount.ToString("0") VND</span>
+                    <span id="cartSubtotalText">@totalAmount.ToString("N0") VND</span>
                 </div>
 
                 <div class="summary-row">
                     <span>Estimated Shipping</span>
-                    <span class="text-success fw-bold">FREE</span>
+
+                    <span id="cartShippingFee"
+                          class="@(shippingFee == 0 ? "text-success" : "text-dark") fw-bold">
+                        @(shippingFee == 0 ? "FREE" : shippingFee.ToString("N0") + " VND")
+                    </span>
                 </div>
 
                 <div class="summary-row">
@@ -176,7 +209,7 @@ else
 
                 <div class="summary-row total">
                     <span>Total Amount</span>
-                    <span id="cartGrandTotal">@totalAmount.ToString("0") VND</span>
+                    <span id="cartGrandTotal">@grandTotal.ToString("N0") VND</span>
                 </div>
 
                 <div class="mt-4">
@@ -228,7 +261,7 @@ else
             }
 
             function updateGrandTotal() {
-                let total = 0;
+                let subtotal = 0;
 
                 document.querySelectorAll('.cart-subtotal').forEach(function(cell) {
                     const row = cell.closest('tr');
@@ -237,20 +270,41 @@ else
                     const price = parseFloat(input.dataset.price) || 0;
                     const quantity = parseInt(input.value) || 1;
 
-                    total += price * quantity;
+                    subtotal += price * quantity;
                 });
 
-                const formatted = formatVND(total);
+                // Chính sách vận chuyển
+                const FREE_SHIPPING_THRESHOLD = 1000000;
+                const SHIPPING_FEE = 50000;
 
-                const grandTotalEl = document.getElementById('cartGrandTotal');
+                const shippingFee = subtotal >= FREE_SHIPPING_THRESHOLD
+                    ? 0
+                    : SHIPPING_FEE;
+
+                const grandTotal = subtotal + shippingFee;
+
+                const formattedSubtotal = formatVND(subtotal);
+                const formattedGrandTotal = formatVND(grandTotal);
+
                 const subtotalTextEl = document.getElementById('cartSubtotalText');
-
-                if (grandTotalEl) {
-                    grandTotalEl.textContent = formatted;
-                }
+                const shippingFeeEl = document.getElementById('cartShippingFee');
+                const grandTotalEl = document.getElementById('cartGrandTotal');
 
                 if (subtotalTextEl) {
-                    subtotalTextEl.textContent = formatted;
+                    subtotalTextEl.textContent = formattedSubtotal;
+                }
+
+                if (shippingFeeEl) {
+                    shippingFeeEl.textContent = shippingFee === 0
+                        ? 'FREE'
+                        : formatVND(shippingFee);
+
+                    shippingFeeEl.classList.toggle('text-success', shippingFee === 0);
+                    shippingFeeEl.classList.toggle('text-dark', shippingFee > 0);
+                }
+
+                if (grandTotalEl) {
+                    grandTotalEl.textContent = formattedGrandTotal;
                 }
             }
 

@@ -18,6 +18,10 @@ public class CheckoutController : Controller
     // Tỷ giá cố định: 1 USD = 26.000 VND
     private const decimal VND_TO_USD_RATE = 26000m;
 
+    // Shipping fee configuration
+    private const decimal FREE_SHIPPING_THRESHOLD = 1000000m;
+    private const decimal SHIPPING_FEE = 50000m;
+
     public CheckoutController(
      SoleStrideDbContext context,
      IVnPayService vnPayService,
@@ -35,6 +39,13 @@ public class CheckoutController : Controller
     {
         return HttpContext.Session.GetString("CheckoutSource")
             == "BuyNow";
+    }
+
+    private static decimal CalculateShippingFee(decimal productSubtotal)
+    {
+        return productSubtotal >= FREE_SHIPPING_THRESHOLD
+            ? 0m
+            : SHIPPING_FEE;
     }
 
     // Lấy giỏ hàng theo nguồn Checkout.
@@ -221,6 +232,28 @@ public class CheckoutController : Controller
             .ToListAsync();
 
         ViewBag.Addresses = addresses;
+
+        // Tính tổng tiền sản phẩm sau giảm giá.
+        decimal productSubtotal = 0;
+
+        foreach (var item in cart)
+        {
+            decimal discount = Convert.ToDecimal(
+                item.SalePercentage ?? 0f);
+
+            decimal unitPrice = decimal.Round(
+                item.Price * (100m - discount) / 100m,
+                0,
+                MidpointRounding.AwayFromZero);
+
+            productSubtotal += unitPrice * item.Quantity;
+        }
+
+        decimal shippingFee = CalculateShippingFee(productSubtotal);
+
+        ViewBag.ProductSubtotal = productSubtotal;
+        ViewBag.ShippingFee = shippingFee;
+        ViewBag.TotalAmount = productSubtotal + shippingFee;
 
         return View(cart);
     }
@@ -514,12 +547,13 @@ public class CheckoutController : Controller
 
         try
         {
-            // Tính tổng tiền sau giảm giá.
-            decimal totalAmount = 0;
+            // Tính tổng tiền sản phẩm sau giảm giá.
+            decimal productSubtotal = 0;
 
             foreach (var item in cart)
             {
-                decimal discount = Convert.ToDecimal(item.SalePercentage ?? 0f);
+                decimal discount = Convert.ToDecimal(
+                    item.SalePercentage ?? 0f);
 
                 decimal unitPrice = decimal.Round(
                     item.Price * (100m - discount) / 100m,
@@ -533,8 +567,14 @@ public class CheckoutController : Controller
                     return RedirectToAction(nameof(Index));
                 }
 
-                totalAmount += unitPrice * item.Quantity;
+                productSubtotal += unitPrice * item.Quantity;
             }
+
+            // Tự động tính phí vận chuyển.
+            decimal shippingFee = CalculateShippingFee(productSubtotal);
+
+            // Tổng thanh toán bao gồm phí vận chuyển.
+            decimal totalAmount = productSubtotal + shippingFee;
 
             // Tạo đơn hàng.
             var order = new Order
@@ -542,6 +582,7 @@ public class CheckoutController : Controller
                 Username = username,
                 OrderDate = DateTime.UtcNow,
                 TotalAmount = totalAmount,
+                ShippingFee = shippingFee,
                 Status = "Pending",
                 PaymentMethod = paymentMethod,
                 PaymentStatus = paymentMethod == "COD"

@@ -1,4 +1,4 @@
-@model IEnumerable<SoleStride.Models.Shoes>
+@model IEnumerable<SoleStride.Models.HomeProductViewModel>
 
 @{
     ViewData["Title"] = ViewBag.CurrentCategoryName != null
@@ -138,9 +138,11 @@
 else
 {
     <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
-        @foreach (var item in Model)
+        @foreach (var product in Model)
         {
-           var salePrice = item.SalePercentage.HasValue && item.SalePercentage > 0
+            var item = product.Shoes;
+
+            var salePrice = item.SalePercentage.HasValue && item.SalePercentage > 0
                 ? decimal.Round(
                     item.Price * (1 - (decimal)item.SalePercentage.Value / 100m),
                     0,
@@ -193,29 +195,48 @@ else
                             <span class="text-muted small">Size: @item.ShoesSize</span>
                         </div>
 
-                        <h3 class="product-name" title="@item.ShoesName">@item.ShoesName</h3>
+                        <h3 class="product-name" title="@item.ShoesName">
+                            @item.ShoesName
+                        </h3>
 
-                        <div class="d-flex flex-wrap gap-1 mb-2">
-                            <span class="badge bg-light text-muted border" style="font-size:0.7rem;">Color: @item.ShoesColor</span>
-                            <span class="badge bg-light text-muted border" style="font-size:0.7rem;">@item.Material</span>
+                        @if (!string.IsNullOrEmpty(item.Description))
+                        {
+                            <p class="product-description">@item.Description</p>
+                        }
+
+                        <!-- Stock status bar -->
+                        <div class="product-stock-bar">
+                            <div class="stock-pill available" title="In Stock">
+                                <svg xmlns="http://www.w3.org/2000/svg"
+                                     width="12" height="12"
+                                     fill="currentColor"
+                                     viewBox="0 0 16 16">
+                                    <circle cx="8" cy="8" r="8" />
+                                </svg>
+                                <span>@product.QuantityAvailable in stock</span>
+                            </div>
+
+                            <div class="stock-pill sold ms-auto" title="Sold units">
+                                <span>@product.QuantitySold sold</span>
+                            </div>
                         </div>
 
+                        <!-- Price -->
                         <div class="price-section">
                             @if (item.SalePercentage.HasValue && item.SalePercentage > 0)
                             {
-                                <span class="price-sale">@salePrice.ToString("0") VND</span>
-                                <span class="price-original">@item.Price.ToString("0") VND</span>
+                                <span class="price-sale">@salePrice.ToString("N0") VND</span>
+                                <span class="price-original">@item.Price.ToString("N0") VND</span>
                             }
                             else
                             {
-                                <span class="price-regular">@item.Price.ToString("0") VND</span>
+                                <span class="price-regular">@item.Price.ToString("N0") VND</span>
                             }
                         </div>
 
-                        <!-- Product Actions -->
+                        <!-- Product Actions: giữ nguyên Add To Cart và Buy Now -->
                         <div class="product-card-actions" onclick="event.stopPropagation()">
 
-                            <!-- Add To Cart -->
                             <form asp-controller="Cart"
                                   asp-action="AddToCart"
                                   method="post">
@@ -229,7 +250,6 @@ else
                                 </button>
                             </form>
 
-                            <!-- Buy Now -->
                             <form asp-controller="Cart"
                                   asp-action="BuyNow"
                                   method="post">
