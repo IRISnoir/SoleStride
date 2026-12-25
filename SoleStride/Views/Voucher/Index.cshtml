@@ -1,0 +1,338 @@
+﻿@model IEnumerable<SoleStride.Models.Voucher>
+
+@{
+    ViewData["Title"] = "Voucher Management";
+
+    var vouchers = Model.ToList();
+    var now = DateTime.Now;
+
+    var totalVouchers = (int)ViewBag.TotalVouchers;
+    var activeVouchers = (int)ViewBag.ActiveVouchers;
+    var expiredVouchers = (int)ViewBag.ExpiredVouchers;
+    var exhaustedVouchers = (int)ViewBag.ExhaustedVouchers;
+}
+
+<div class="page-header">
+    <svg xmlns="http://www.w3.org/2000/svg"
+         width="28" height="28" fill="currentColor"
+         viewBox="0 0 16 16" style="color:#e85d04;">
+        <path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1.5a1.5 1.5 0 0 0 0 3V10a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V8.5a1.5 1.5 0 0 0 0-3zM5 4.5a.5.5 0 0 0-1 0v1a.5.5 0 0 0 1 0zm0 3a.5.5 0 0 0-1 0v1a.5.5 0 0 0 1 0zm0 3a.5.5 0 0 0-1 0v1a.5.5 0 0 0 1 0z"/>
+    </svg>
+    <h1>Voucher Management</h1>
+</div>
+
+<p class="page-subtitle">
+    Create and manage discount vouchers for SoleStride customers.
+</p>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        @TempData["Success"]
+        <button type="button" class="btn-close"
+                data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">
+        @TempData["Error"]
+        <button type="button" class="btn-close"
+                data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- Statistics -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="dash-stat">
+            <div class="dash-stat-icon dash-stat-icon-orange">
+                <i class="bi bi-ticket-perforated fs-4"></i>
+            </div>
+            <div>
+                <div class="dash-stat-value">@totalVouchers</div>
+                <div class="dash-stat-label">Total Vouchers</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-lg-3">
+        <div class="dash-stat">
+            <div class="dash-stat-icon dash-stat-icon-green">
+                <i class="bi bi-check-circle fs-4"></i>
+            </div>
+            <div>
+                <div class="dash-stat-value">@activeVouchers</div>
+                <div class="dash-stat-label">Available</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-lg-3">
+        <div class="dash-stat">
+            <div class="dash-stat-icon dash-stat-icon-blue">
+                <i class="bi bi-clock-history fs-4"></i>
+            </div>
+            <div>
+                <div class="dash-stat-value">@expiredVouchers</div>
+                <div class="dash-stat-label">Expired</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-lg-3">
+        <div class="dash-stat">
+            <div class="dash-stat-icon dash-stat-icon-purple">
+                <i class="bi bi-people fs-4"></i>
+            </div>
+            <div>
+                <div class="dash-stat-value">@exhaustedVouchers</div>
+                <div class="dash-stat-label">Fully Used</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Search and Filter -->
+<div class="dash-card mb-4">
+    <div class="d-flex flex-wrap justify-content-between
+                align-items-center gap-3">
+
+        <form asp-action="Index" method="get"
+              class="d-flex flex-wrap gap-2 flex-grow-1">
+
+            <input type="text"
+                   name="search"
+                   value="@ViewBag.Search"
+                   class="form-control"
+                   placeholder="Search voucher code or name..."
+                   style="max-width:320px;" />
+
+            <select name="status"
+                    class="form-select"
+                    style="max-width:190px;">
+                <option value="">All statuses</option>
+                <option value="Active" selected="@(ViewBag.Status?.ToString() == "Active" ? "selected" : null)">Available</option>
+                <option value="Inactive" selected="@(ViewBag.Status?.ToString() == "Inactive" ? "selected" : null)">Inactive</option>
+                <option value="Expired" selected="@(ViewBag.Status?.ToString() == "Expired" ? "selected" : null)">Expired</option>
+                <option value="Upcoming" selected="@(ViewBag.Status?.ToString() == "Upcoming" ? "selected" : null)">Upcoming</option>
+                <option value="Exhausted" selected="@(ViewBag.Status?.ToString() == "Exhausted" ? "selected" : null)">Fully Used</option>
+            </select>
+
+            <button type="submit" class="btn btn-submit">
+                <i class="bi bi-search"></i> Search
+            </button>
+
+            <a asp-action="Index" class="btn btn-back">
+                Clear
+            </a>
+        </form>
+
+        <a asp-action="Create" class="btn btn-submit">
+            <i class="bi bi-plus-lg"></i>
+            Create Voucher
+        </a>
+    </div>
+</div>
+
+<!-- Voucher Table -->
+<div class="dash-card">
+    <div class="dash-card-header">
+        <h3 class="dash-card-title">Voucher List</h3>
+        <span class="text-muted small">
+            @vouchers.Count voucher(s) found
+        </span>
+    </div>
+
+    @if (vouchers.Any())
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Voucher</th>
+                        <th>Discount</th>
+                        <th>Minimum Order</th>
+                        <th>Usage</th>
+                        <th>Validity</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var voucher in vouchers)
+                    {
+                        var remaining = Math.Max(
+                            0, voucher.UsageLimit - voucher.UsedCount);
+
+                        var usagePercent = voucher.UsageLimit > 0
+                            ? Math.Min(100,
+                                voucher.UsedCount * 100.0 /
+                                voucher.UsageLimit)
+                            : 0;
+
+                        var expired = voucher.EndDate < now;
+                        var upcoming = voucher.StartDate > now;
+                        var exhausted =
+                            voucher.UsedCount >= voucher.UsageLimit;
+
+                        <tr>
+                            <td>
+                                <div class="fw-bold"
+                                     style="color:#e85d04;">
+                                    @voucher.Code
+                                </div>
+                                <div class="small fw-semibold">
+                                    @voucher.Name
+                                </div>
+                                @if (!string.IsNullOrEmpty(voucher.Description))
+                                {
+                                    <div class="small text-muted">
+                                        @voucher.Description
+                                    </div>
+                                }
+                            </td>
+
+                            <td>
+                                @if (voucher.DiscountType ==
+                                    SoleStride.Models.VoucherDiscountType.Percentage)
+                                {
+                                    <span class="fw-bold text-success">
+                                        @voucher.DiscountValue.ToString("0.##")%
+                                    </span>
+                                    @if (voucher.MaxDiscountAmount.HasValue)
+                                    {
+                                        <div class="small text-muted">
+                                            Max @voucher.MaxDiscountAmount.Value.ToString("N0")đ
+                                        </div>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="fw-bold text-success">
+                                        @voucher.DiscountValue.ToString("N0")đ
+                                    </span>
+                                }
+                            </td>
+
+                            <td>
+                                @voucher.MinOrderAmount.ToString("N0")đ
+                            </td>
+
+                            <td style="min-width:130px;">
+                                <div class="small mb-1">
+                                    <strong>@voucher.UsedCount</strong>
+                                    / @voucher.UsageLimit
+                                </div>
+                                <div class="progress" style="height:6px;">
+                                    <div class="progress-bar"
+                                         role="progressbar"
+                                         style="width: @(usagePercent)%; background: #e85d04;">
+                                    </div>
+                                </div>
+                                <div class="small text-muted mt-1">
+                                    @remaining remaining
+                                </div>
+                            </td>
+
+                            <td>
+                                <div class="small">
+                                    <i class="bi bi-calendar-event"></i>
+                                    @voucher.StartDate.ToString("dd/MM/yyyy")
+                                </div>
+                                <div class="small text-muted">
+                                    to @voucher.EndDate.ToString("dd/MM/yyyy")
+                                </div>
+                            </td>
+
+                            <td>
+                                @if (!voucher.IsActive)
+                                {
+                                    <span class="badge bg-secondary">
+                                        Inactive
+                                    </span>
+                                }
+                                else if (expired)
+                                {
+                                    <span class="badge bg-danger">
+                                        Expired
+                                    </span>
+                                }
+                                else if (upcoming)
+                                {
+                                    <span class="badge bg-info text-dark">
+                                        Upcoming
+                                    </span>
+                                }
+                                else if (exhausted)
+                                {
+                                    <span class="badge bg-warning text-dark">
+                                        Fully Used
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success">
+                                        Active
+                                    </span>
+                                }
+                            </td>
+
+                            <td class="text-end">
+                                <div class="d-flex justify-content-end
+                                            align-items-center gap-1">
+
+                                    <a asp-action="Edit"
+                                       asp-route-id="@voucher.VoucherId"
+                                       class="btn btn-sm btn-outline-primary"
+                                       title="Edit">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+
+                                    <form asp-action="ToggleStatus"
+                                          asp-route-id="@voucher.VoucherId"
+                                          method="post">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit"
+                                                class="btn btn-sm @(voucher.IsActive ? "btn-outline-warning" : "btn-outline-success")"
+                                                title="@(voucher.IsActive ? "Turn off" : "Turn on")">
+                                            <i class="bi @(voucher.IsActive ? "bi-toggle-on" : "bi-toggle-off")"></i>
+                                        </button>
+                                    </form>
+
+                                    <form asp-action="Delete"
+                                          asp-route-id="@voucher.VoucherId"
+                                          method="post"
+                                          onsubmit="return confirm('Are you sure you want to delete voucher @voucher.Code?');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit"
+                                                class="btn btn-sm btn-outline-danger"
+                                                title="Delete">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="dash-empty text-center py-5">
+            <i class="bi bi-ticket-perforated"
+               style="font-size:42px;color:#adb5bd;"></i>
+            <h5 class="mt-3">No vouchers found</h5>
+            <p class="text-muted">
+                Create your first voucher to offer discounts to customers.
+            </p>
+            <a asp-action="Create" class="btn btn-submit">
+                <i class="bi bi-plus-lg"></i> Create Voucher
+            </a>
+        </div>
+    }
+</div>
